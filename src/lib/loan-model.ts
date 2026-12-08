@@ -18,7 +18,7 @@ export type Repayment = {
 };
 export const roundMoney = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export function totalDue(loan: Loan) {
-  return roundMoney(loan.principal * (1 + ((loan.annual_rate / 100) * loan.term_months) / 12));
+  return roundMoney(loan.principal * (1 + loan.annual_rate / 100));
 }
 export function paidFor(id: string, payments: Repayment[]) {
   return roundMoney(payments.filter((p) => p.loan_id === id).reduce((s, p) => s + p.amount, 0));

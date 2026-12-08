@@ -202,7 +202,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
         "Loan ID",
         "Borrower",
         "Principal",
-        "Annual rate",
+        "Agreed interest %",
         "Total due",
         "Paid",
         "Outstanding",
@@ -236,8 +236,15 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
     event.preventDefault();
     const f = new FormData(event.currentTarget);
     const start = String(f.get("start_date"));
-    const months = Number(f.get("term_months"));
-    const due = addMonths(new Date(start + "T12:00:00"), months);
+    const length = Number(f.get("duration"));
+    const unit = String(f.get("unit"));
+    const startDay = new Date(start + "T12:00:00");
+    const due =
+      unit === "months"
+        ? addMonths(startDay, length)
+        : new Date(startDay.getTime() + length * (unit === "weeks" ? 7 : 1) * 864e5);
+    // The database still needs a month count; the due date holds the real duration.
+    const months = unit === "months" ? length : Math.ceil((due.getTime() - startDay.getTime()) / 864e5 / 30);
     const data = {
       borrower: String(f.get("borrower")),
       email: String(f.get("email")),
@@ -336,7 +343,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               <td>{money(l.principal)}</td>
               <td>{money(balance(l, payments))}</td>
               <td>
-                {l.annual_rate}% <small className="inline-small">p.a.</small>
+                {l.annual_rate}% <small className="inline-small">agreed</small>
               </td>
               <td>{dateLabel(l.due_date)}</td>
               <td>
@@ -923,7 +930,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               <div className="section-heading">
                 <div>
                   <h2>Portfolio financials</h2>
-                  <p>Simple interest • annual rate × loan term</p>
+                  <p>Agreed interest on each loan</p>
                 </div>
                 <Button variant="outline" onClick={exportData}>
                   <Download />
@@ -973,9 +980,9 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               <div className="settings-row">
                 <div>
                   <strong>Interest method</strong>
-                  <p>Annual simple interest, prorated by the loan term.</p>
+                  <p>A fixed agreed percentage per loan, whatever its duration.</p>
                 </div>
-                <span className="status status-active">Simple interest</span>
+                <span className="status status-active">Agreed interest</span>
               </div>
             </section>
           )}
@@ -1024,29 +1031,28 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 />
               </label>
               <label>
-                Annual interest (%)
+                Agreed interest (% for the whole loan)
                 <Input
                   name="annual_rate"
                   type="number"
                   min="0"
                   max="100"
                   step="0.01"
-                  defaultValue="12"
                   required
                 />
               </label>
             </div>
             <div className="form-pair">
               <label>
-                Term (months)
-                <Input
-                  name="term_months"
-                  type="number"
-                  min="1"
-                  max="120"
-                  defaultValue="12"
-                  required
-                />
+                Duration
+                <span className="form-pair">
+                  <Input name="duration" type="number" min="1" step="1" required />
+                  <select name="unit" aria-label="Duration unit" defaultValue="months">
+                    <option>days</option>
+                    <option>weeks</option>
+                    <option>months</option>
+                  </select>
+                </span>
               </label>
               <label>
                 Disbursement date
@@ -1063,7 +1069,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               </select>
             </label>
             <p className="form-note">
-              Annual simple interest. Full balance due at the end of the term.
+              Interest is charged once on the amount lent. Full balance due on the due date.
             </p>
             <Button type="submit" disabled={busy}>
               {busy ? "Saving…" : "Create loan"}
@@ -1099,8 +1105,8 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   ["Total due", money(totalDue(selected))],
                   ["Repaid", money(paidFor(selected.id, payments))],
                   ["Outstanding", money(balance(selected, payments))],
-                  ["Annual interest", selected.annual_rate + "%"],
-                  ["Term", selected.term_months + " months"],
+                  ["Agreed interest", selected.annual_rate + "%"],
+                  ["Duration", Math.round((Date.parse(selected.due_date) - Date.parse(selected.start_date)) / 864e5) + " days"],
                   ["Disbursed", dateLabel(selected.start_date)],
                   ["Due date", dateLabel(selected.due_date)],
                 ].map(([k, v]) => (
