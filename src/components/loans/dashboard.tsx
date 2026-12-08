@@ -99,21 +99,56 @@ function dateLabel(d: string) {
     year: "numeric",
   });
 }
-function Spark({ variant = 0 }: { variant?: number }) {
+function SignInScreen() {
+  const [busy, setBusy] = useState(false);
+  async function signIn(provider: "google" | "lovable") {
+    setBusy(true);
+    try {
+      const result = await lovable.auth.signInWithOAuth(provider, {
+        redirect_uri: window.location.origin,
+      });
+      if (result.error) toast.error(result.error.message);
+    } catch {
+      toast.error("Could not sign in. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <svg className={`spark spark-${variant}`} viewBox="0 0 100 38" aria-hidden="true">
-      <path
-        d={
-          variant === 2
-            ? "M1 26 L12 24 L22 30 L34 21 L45 23 L54 13 L66 17 L77 8 L87 12 L99 5"
-            : "M1 32 L12 30 L22 24 L34 28 L45 19 L54 22 L66 12 L77 14 L87 5 L99 3"
-        }
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-3 px-4">
+      <h1 className="text-xl font-semibold">DaliNvest Financial Services</h1>
+      <p className="text-sm text-muted-foreground">Sign in to manage your loans and repayments.</p>
+      <Button
+        variant="outline"
+        className="google-signin"
+        disabled={busy}
+        onClick={() => signIn("google")}
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            fill="#4285F4"
+            d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+          />
+          <path
+            fill="#34A853"
+            d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+          />
+          <path
+            fill="#FBBC05"
+            d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+          />
+          <path
+            fill="#EA4335"
+            d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+          />
+        </svg>
+        Continue with Google
+      </Button>
+      <Button variant="outline" disabled={busy} onClick={() => signIn("lovable")}>
+        <LovableMark />
+        Continue with Lovable
+      </Button>
+    </main>
   );
 }
 export function Dashboard({ view = "overview" }: { view?: View }) {
@@ -123,13 +158,13 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
   const [status, setStatus] = useState("All loans");
   const [period, setPeriod] = useState("This year");
   const [mobile, setMobile] = useState(false);
-  const [modal, setModal] = useState<"loan" | "payment" | "signin" | null>(null);
+  const [modal, setModal] = useState<"loan" | "payment" | null>(null);
   const [selected, setSelected] = useState<Loan | null>(null);
   const [busy, setBusy] = useState(false);
   const currency = "AZN";
   const saveLoan = useServerFn(createLoan);
   const savePayment = useServerFn(recordRepayment);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = format(new Date(), "yyyy-MM-dd");
   const money = (n: number) =>
     new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -219,12 +254,10 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
     };
     setBusy(true);
     try {
-      if (userId) {
-        await saveLoan({ data });
-        portfolio.refresh();
-      } else portfolio.addLoan({ ...data, id: "LN-" + Date.now().toString().slice(-6) });
+      await saveLoan({ data });
+      portfolio.refresh();
       setModal(null);
-      toast.success(userId ? "Loan saved" : "Loan added to sample portfolio");
+      toast.success("Loan saved");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Unable to save loan");
     } finally {
@@ -248,29 +281,13 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
     };
     setBusy(true);
     try {
-      if (userId) {
-        await savePayment({ data });
-        portfolio.refresh();
-      } else portfolio.addPayment({ ...data, id: crypto.randomUUID() });
+      await savePayment({ data });
+      portfolio.refresh();
       setModal(null);
       setSelected(null);
       toast.success("Repayment recorded");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Unable to record repayment");
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function signIn(provider: "google" | "lovable") {
-    setBusy(true);
-    try {
-      const result = await lovable.auth.signInWithOAuth(provider, {
-        redirect_uri: window.location.origin,
-      });
-      if (result.error) toast.error(result.error.message);
-      else if (!result.redirected) setModal(null);
-    } catch {
-      toast.error("Could not sign in. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -299,9 +316,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                     <Button variant="link" className="borrower-name" onClick={() => setSelected(l)}>
                       {l.borrower}
                     </Button>
-                    <small>
-                      {l.id.startsWith("LN") ? l.id : "LN-" + l.id.slice(0, 6).toUpperCase()}
-                    </small>
+                    <small>LN-{l.id.slice(0, 6).toUpperCase()}</small>
                   </span>
                 </div>
               </td>
@@ -353,6 +368,8 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
       )}
     </div>
   );
+  if (!portfolio.authReady) return <div className="notice">Loading…</div>;
+  if (!userId) return <SignInScreen />;
   return (
     <div className="app-shell">
       <aside className={"sidebar " + (mobile ? "sidebar-open" : "")}>
@@ -409,17 +426,17 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             </Link>
           </Button>
           <div className="account">
-            <span className="account-avatar">{userId ? initials(portfolio.email) : "JD"}</span>
+            <span className="account-avatar">{initials(portfolio.email)}</span>
             <div>
-              <strong>{userId ? portfolio.email.split("@")[0] : "Jamie Davis"}</strong>
-              <small>{userId ? "Workspace owner" : "Sample workspace"}</small>
+              <strong>{portfolio.email.split("@")[0]}</strong>
+              <small>Workspace owner</small>
             </div>
             <Button
               variant="ghost"
               size="icon"
-              aria-label={userId ? "Sign out" : "Sign in"}
-              title={userId ? "Sign out" : "Sign in"}
-              onClick={() => (userId ? void supabase.auth.signOut() : setModal("signin"))}
+              aria-label="Sign out"
+              title="Sign out"
+              onClick={() => void supabase.auth.signOut()}
             >
               <LogOut />
             </Button>
@@ -443,18 +460,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             <strong>{view === "overview" ? "Overview" : titles[view]}</strong>
           </div>
           <div className="topbar-right">
-            {!userId && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="demo-label"
-                onClick={() => setModal("signin")}
-              >
-                <span className="live-dot" />
-                Sample data
-                <ArrowUpRight size={12} />
-              </Button>
-            )}
             <span className="topbar-divider" />
             <Button
               variant="ghost"
@@ -468,9 +473,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             >
               <Bell />
             </Button>
-            <span className="account-avatar small-avatar">
-              {userId ? initials(portfolio.email) : "JD"}
-            </span>
+            <span className="account-avatar small-avatar">{initials(portfolio.email)}</span>
           </div>
         </header>
         <main>
@@ -546,7 +549,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                         {m.tone === 2 ? <ArrowDownRight size={13} /> : <ArrowUpRight size={13} />}{" "}
                         {m.detail}
                       </span>
-                      <Spark variant={m.tone} />
                     </div>
                   </div>
                 ))}
@@ -937,17 +939,10 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               <div className="settings-row">
                 <div>
                   <strong>Account</strong>
-                  <p>
-                    {userId
-                      ? portfolio.email
-                      : "Sign in to keep your lending records private and saved."}
-                  </p>
+                  <p>{portfolio.email}</p>
                 </div>
-                <Button
-                  variant="outline"
-                  onClick={() => (userId ? void supabase.auth.signOut() : setModal("signin"))}
-                >
-                  {userId ? "Sign out" : "Sign in"}
+                <Button variant="outline" onClick={() => void supabase.auth.signOut()}>
+                  Sign out
                 </Button>
               </div>
               <div className="settings-row">
@@ -979,11 +974,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>New loan</DialogTitle>
-            <DialogDescription>
-              {userId
-                ? "Add a loan to your portfolio."
-                : "Sample workspace — sign in to save real records."}
-            </DialogDescription>
+            <DialogDescription>Add a loan to your portfolio.</DialogDescription>
           </DialogHeader>
           <form onSubmit={submitLoan} className="loan-form">
             <label>
@@ -1147,52 +1138,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               <Check />
             </Button>
           </form>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={modal === "signin"}
-        onOpenChange={(open) => {
-          if (!open) setModal(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Your lending workspace</DialogTitle>
-            <DialogDescription>
-              Sign in to manage and securely save your own loans and repayments. Sample data stays
-              separate.
-            </DialogDescription>
-          </DialogHeader>
-          <Button
-            variant="outline"
-            className="google-signin"
-            disabled={busy}
-            onClick={() => signIn("google")}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path
-                fill="#4285F4"
-                d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-              />
-            </svg>
-            Continue with Google
-          </Button>
-          <Button variant="outline" disabled={busy} onClick={() => signIn("lovable")}>
-            <LovableMark />
-            Continue with Lovable
-          </Button>
         </DialogContent>
       </Dialog>
     </div>
