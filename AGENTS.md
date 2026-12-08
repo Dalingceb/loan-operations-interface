@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application conventions
+- Keep financial calculations in the browser-safe loan model and cover them with unit tests so every view uses the same balances and status rules.
+- Use authenticated server functions and owner-scoped RLS for private loans and repayments; enforce repayment balance limits under a database row lock to prevent concurrent overpayments.
+- Keep the sample portfolio in memory and separate from signed-in records so demonstration data never enters a real user's ledger.
+- Share the portfolio provider across content routes; keep page-specific metadata on each leaf route.
