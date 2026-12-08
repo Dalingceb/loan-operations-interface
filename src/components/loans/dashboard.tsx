@@ -48,7 +48,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { lovable } from "@/integrations/lovable";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortfolio } from "./portfolio";
 import {
@@ -60,7 +59,7 @@ import {
   roundMoney,
   type Loan,
 } from "@/lib/loan-model";
-import { createLoan, recordRepayment } from "@/lib/loans.functions";
+import { createLoan, recordRepayment, deleteLoan } from "@/lib/loans.functions";
 export type View = "overview" | "loans" | "borrowers" | "repayments" | "reports" | "settings";
 const nav = [
   { to: "/", label: "Overview", icon: LayoutDashboard, view: "overview" },
@@ -101,7 +100,7 @@ function dateLabel(d: string) {
 }
 function SignInScreen() {
   const [busy, setBusy] = useState(false);
-  async function signIn(provider: "google" | "lovable") {
+  async function signIn(provider: "google") {
     setBusy(true);
     try {
       const result = await lovable.auth.signInWithOAuth(provider, {
@@ -144,10 +143,6 @@ function SignInScreen() {
         </svg>
         Continue with Google
       </Button>
-      <Button variant="outline" disabled={busy} onClick={() => signIn("lovable")}>
-        <LovableMark />
-        Continue with Lovable
-      </Button>
     </main>
   );
 }
@@ -164,6 +159,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
   const currency = "AZN";
   const saveLoan = useServerFn(createLoan);
   const savePayment = useServerFn(recordRepayment);
+  const removeLoan = useServerFn(deleteLoan);
   const today = format(new Date(), "yyyy-MM-dd");
   const money = (n: number) =>
     new Intl.NumberFormat("en-US", {
@@ -292,6 +288,23 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
       setBusy(false);
     }
   }
+  async function confirmDelete(loan: Loan) {
+    if (
+      !window.confirm(`Delete ${loan.borrower}'s loan and all its repayments? This is permanent.`)
+    )
+      return;
+    setBusy(true);
+    try {
+      await removeLoan({ data: { id: loan.id } });
+      setSelected(null);
+      portfolio.refresh();
+      toast.success("Loan deleted");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Unable to delete loan");
+    } finally {
+      setBusy(false);
+    }
+  }
   const table = (
     <div className="table-wrap">
       <table className="loan-table">
@@ -370,6 +383,18 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
   );
   if (!portfolio.authReady) return <div className="notice">Loading…</div>;
   if (!userId) return <SignInScreen />;
+  if (portfolio.role === null)
+    return (
+      <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-3 px-4">
+        <h1 className="text-xl font-semibold">No access</h1>
+        <p className="text-sm text-muted-foreground">
+          {portfolio.email} is not a member of this workspace.
+        </p>
+        <Button variant="outline" onClick={() => void supabase.auth.signOut()}>
+          Sign out
+        </Button>
+      </main>
+    );
   return (
     <div className="app-shell">
       <aside className={"sidebar " + (mobile ? "sidebar-open" : "")}>
@@ -429,7 +454,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             <span className="account-avatar">{initials(portfolio.email)}</span>
             <div>
               <strong>{portfolio.email.split("@")[0]}</strong>
-              <small>Workspace owner</small>
+              <small>{portfolio.role === "owner" ? "Overseer" : portfolio.role && "Partner"}</small>
             </div>
             <Button
               variant="ghost"
@@ -1092,6 +1117,15 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 <Plus />
                 Record repayment
               </Button>
+              {portfolio.role === "owner" && (
+                <Button
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={() => confirmDelete(selected)}
+                >
+                  Delete loan
+                </Button>
+              )}
             </>
           )}
         </DialogContent>

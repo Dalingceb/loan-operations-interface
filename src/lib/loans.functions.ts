@@ -4,13 +4,24 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export const getPortfolio = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { openWorkspace, WORKSPACE_ID } = await import("./workspace.server");
+    const { db, role } = await openWorkspace(context.userId);
+    if (!role) return { role, loans: [], payments: [] };
     const [loans, payments] = await Promise.all([
-      context.supabase.from("loans").select("*").order("created_at", { ascending: false }),
-      context.supabase.from("repayments").select("*").order("payment_date", { ascending: false }),
+      db
+        .from("loans")
+        .select("*")
+        .eq("user_id", WORKSPACE_ID)
+        .order("created_at", { ascending: false }),
+      db
+        .from("repayments")
+        .select("*")
+        .eq("user_id", WORKSPACE_ID)
+        .order("payment_date", { ascending: false }),
     ]);
     if (loans.error || payments.error)
       throw new Error("Unable to load your portfolio. Please try again.");
-    return { loans: loans.data ?? [], payments: payments.data ?? [] };
+    return { role, loans: loans.data ?? [], payments: payments.data ?? [] };
   });
 export const createLoan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -29,9 +40,12 @@ export const createLoan = createServerFn({ method: "POST" })
       .refine((d) => d.due_date >= d.start_date, { message: "Due date must follow start date" }),
   )
   .handler(async ({ data, context }) => {
-    const result = await context.supabase
+    const { openWorkspace, WORKSPACE_ID } = await import("./workspace.server");
+    const { db, role } = await openWorkspace(context.userId);
+    if (!role) throw new Error("You do not have access to this workspace.");
+    const result = await db
       .from("loans")
-      .insert({ ...data, user_id: context.userId })
+      .insert({ ...data, user_id: WORKSPACE_ID })
       .select()
       .single();
     if (result.error) throw new Error("Could not save the loan. Please try again.");
@@ -48,12 +62,26 @@ export const recordRepayment = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }) => {
-    const result = await context.supabase
+    const { openWorkspace, WORKSPACE_ID } = await import("./workspace.server");
+    const { db, role } = await openWorkspace(context.userId);
+    if (!role) throw new Error("You do not have access to this workspace.");
+    const result = await db
       .from("repayments")
-      .insert({ ...data, user_id: context.userId })
+      .insert({ ...data, user_id: WORKSPACE_ID })
       .select()
       .single();
     if (result.error)
       throw new Error("Could not record payment. Check the outstanding balance and try again.");
     return result.data;
+  });
+export const deleteLoan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.uuid() }))
+  .handler(async ({ data, context }) => {
+    const { openWorkspace, WORKSPACE_ID } = await import("./workspace.server");
+    const { db, role } = await openWorkspace(context.userId);
+    if (role !== "owner") throw new Error("Only the overseer can delete loans.");
+    // Repayments are removed with the loan by the database cascade.
+    const result = await db.from("loans").delete().eq("id", data.id).eq("user_id", WORKSPACE_ID);
+    if (result.error) throw new Error("Could not delete the loan. Please try again.");
   });

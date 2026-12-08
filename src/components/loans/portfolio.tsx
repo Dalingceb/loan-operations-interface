@@ -9,6 +9,7 @@ const Context = createContext<{
   userId: string | null;
   email: string;
   authReady: boolean;
+  role: "owner" | "partner" | null | undefined;
   loading: boolean;
   error: string;
   refresh: () => void;
@@ -49,6 +50,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         userId: session?.id ?? null,
         email: session?.email ?? "",
         authReady,
+        role: query.data?.role,
         loading: !!session && query.isPending,
         error: query.error?.message ?? "",
         refresh: () => {
