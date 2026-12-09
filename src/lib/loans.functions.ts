@@ -37,8 +37,18 @@ export const createLoan = createServerFn({ method: "POST" })
         start_date: z.iso.date(),
         due_date: z.iso.date(),
         purpose: z.string().max(100),
+        student_residency_confirmed: z.boolean(),
+        bank_statement_reviewed: z.boolean(),
+        background_check_notes: z.string().max(2000),
+        disbursement_method: z.enum(["cash", "wire_transfer"]),
+        custom_terms: z.boolean(),
+        custom_terms_reason: z.string().max(1000),
       })
-      .refine((d) => d.due_date >= d.start_date, { message: "Due date must follow start date" }),
+      .refine((d) => d.due_date >= d.start_date, { message: "Due date must follow start date" })
+      .superRefine((d, ctx) => {
+        const message = loanPolicyError(d);
+        if (message) ctx.addIssue({ code: "custom", message });
+      }),
   )
   .handler(async ({ data, context }) => {
     const { openWorkspace, WORKSPACE_ID } = await import("./workspace.server");

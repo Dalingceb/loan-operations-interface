@@ -12,7 +12,7 @@ export type Loan = {
   student_residency_confirmed: boolean;
   bank_statement_reviewed: boolean;
   background_check_notes: string;
-  disbursement_method: "cash" | "wire_transfer";
+  disbursement_method: string;
   custom_terms: boolean;
   custom_terms_reason: string;
 };

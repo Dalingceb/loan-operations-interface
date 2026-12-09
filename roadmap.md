@@ -8,5 +8,6 @@
 - [x] Remove misleading visual controls and verify the finished interface.
 - [ ] Add professional member names and lending-policy guidance.
 - [ ] Enforce eligibility, standard/custom terms and disbursement details for new loans.
-- [ ] Accrue daily overdue interest and enforce repayment limits against the current balance.
+- [ ] Accrue overdue interest and enforce repayment limits against the current balance.
+- [ ] Add per-loan overdue rate, frequency and calculation-basis controls.
 - [ ] Verify calculations, loan/repayment flows and desktop/mobile presentation.

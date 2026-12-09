@@ -166,11 +166,11 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
       maximumFractionDigits: 2,
     }).format(n);
   const principal = loans.reduce((s, l) => s + l.principal, 0);
-  const outstanding = loans.reduce((s, l) => s + balance(l, payments), 0);
+  const outstanding = loans.reduce((s, l) => s + balance(l, payments, today), 0);
   const collected = payments.reduce((s, p) => s + p.amount, 0);
   const expected = loans.reduce((s, l) => s + totalDue(l), 0);
   const overdue = loans.filter((l) => loanStatus(l, payments, today) === "Overdue");
-  const overdueAmount = overdue.reduce((s, l) => s + balance(l, payments), 0);
+  const overdueAmount = overdue.reduce((s, l) => s + balance(l, payments, today), 0);
   const active = loans.filter((l) => loanStatus(l, payments, today) !== "Paid off");
   const filtered = loans.filter(
     (l) =>
@@ -213,7 +213,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
         l.annual_rate,
         totalDue(l),
         paidFor(l.id, payments),
-        balance(l, payments),
+        balance(l, payments, today),
         loanStatus(l, payments, today),
         l.due_date,
       ]),
@@ -338,7 +338,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 </div>
               </td>
               <td>{money(l.principal)}</td>
-              <td>{money(balance(l, payments))}</td>
+              <td>{money(balance(l, payments, today))}</td>
               <td>
                 {l.annual_rate}% <small className="inline-small">agreed</small>
               </td>
@@ -868,7 +868,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                         <div>
                           <small>Outstanding</small>
                           <strong>
-                            {money(group.reduce((s, l) => s + balance(l, payments), 0))}
+                            {money(group.reduce((s, l) => s + balance(l, payments, today), 0))}
                           </strong>
                         </div>
                       </div>
@@ -1158,7 +1158,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               <select name="loan_id" defaultValue={selected?.id ?? active[0]?.id} required>
                 {active.map((l) => (
                   <option value={l.id} key={l.id}>
-                    {l.borrower} — {money(balance(l, payments))} outstanding
+                    {l.borrower} — {money(balance(l, payments, today))} outstanding
                   </option>
                 ))}
               </select>
