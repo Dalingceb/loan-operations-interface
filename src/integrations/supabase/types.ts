@@ -17,41 +17,62 @@ export type Database = {
       loans: {
         Row: {
           annual_rate: number
+          background_check_notes: string
+          bank_statement_reviewed: boolean
           borrower: string
           created_at: string
+          custom_terms: boolean
+          custom_terms_reason: string
+          disbursement_method: string
           due_date: string
           email: string
           id: string
+          overdue_daily_rate: number
           principal: number
           purpose: string
           start_date: string
+          student_residency_confirmed: boolean
           term_months: number
           user_id: string
         }
         ComputedFields: never
         Insert: {
           annual_rate: number
+          background_check_notes?: string
+          bank_statement_reviewed?: boolean
           borrower: string
           created_at?: string
+          custom_terms?: boolean
+          custom_terms_reason?: string
+          disbursement_method?: string
           due_date: string
           email?: string
           id?: string
+          overdue_daily_rate?: number
           principal: number
           purpose?: string
           start_date: string
+          student_residency_confirmed?: boolean
           term_months: number
           user_id?: string
         }
         Update: {
           annual_rate?: number
+          background_check_notes?: string
+          bank_statement_reviewed?: boolean
           borrower?: string
           created_at?: string
+          custom_terms?: boolean
+          custom_terms_reason?: string
+          disbursement_method?: string
           due_date?: string
           email?: string
           id?: string
+          overdue_daily_rate?: number
           principal?: number
           purpose?: string
           start_date?: string
+          student_residency_confirmed?: boolean
           term_months?: number
           user_id?: string
         }
@@ -101,7 +122,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      loan_total_due: {
+        Args: {
+          as_of: string
+          extra_payment_amount?: number
+          extra_payment_date?: string
+          l: Omit<
+            Database["public"]["Tables"]["loans"]["Row"],
+            Database["public"]["Tables"]["loans"]["ComputedFields"]
+          >
+        }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

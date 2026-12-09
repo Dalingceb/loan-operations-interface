@@ -8,6 +8,13 @@
       "when": 1796742080778,
       "tag": "0000_loan_portfolio",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796848382049,
+      "tag": "0001_add_lending_policy_and_overdue_interest",
+      "breakpoints": true
     }
   ]
 }
