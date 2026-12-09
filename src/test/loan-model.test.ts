@@ -12,22 +12,22 @@ const loan: Loan = {
   purpose: "Personal",
 };
 describe("Loan financials", () => {
-  it("uses annual simple interest for the selected term", () => expect(totalDue(loan)).toBe(10600));
+  it("applies the agreed 12% once to the principal", () => expect(totalDue(loan)).toBe(11200));
   it("subtracts recorded repayments from the total", () =>
     expect(
       balance(loan, [
         { id: "p", loan_id: "1", amount: 2000, payment_date: "2026-02-01", note: "" },
       ]),
-    ).toBe(8600));
+    ).toBe(9200));
   it("marks outstanding loans overdue after their due date", () =>
     expect(loanStatus(loan, [], "2026-07-02")).toBe("Overdue"));
   it("rejects repayments exceeding the outstanding balance", () =>
-    expect(validPayment(loan, [], 10600.01)).toBe(false));
+    expect(validPayment(loan, [], 11200.01)).toBe(false));
   it("allows full settlement and marks it paid off", () =>
     expect(
       loanStatus(
         loan,
-        [{ id: "p", loan_id: "1", amount: 10600, payment_date: "2026-07-01", note: "" }],
+        [{ id: "p", loan_id: "1", amount: 11200, payment_date: "2026-07-01", note: "" }],
         "2026-07-02",
       ),
     ).toBe("Paid off"));

@@ -20,18 +20,14 @@ import {
   Settings,
   Plus,
   ArrowUpRight,
-  ArrowDownRight,
   ArrowRight,
-  ChevronDown,
   Search,
-  Bell,
   Download,
   CalendarDays,
   Wallet,
   Coins,
   Clock,
   Ellipsis,
-  Leaf,
   LogOut,
   ShieldCheck,
   Menu,
@@ -115,6 +111,7 @@ function SignInScreen() {
   }
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-3 px-4">
+      <img src="/favicon.svg" alt="" className="h-10 w-10" />
       <h1 className="text-xl font-semibold">DaliNvest Financial Services</h1>
       <p className="text-sm text-muted-foreground">Sign in to manage your loans and repayments.</p>
       <Button
@@ -362,6 +359,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   variant="ghost"
                   size="icon"
                   aria-label={"View " + l.borrower + " loan"}
+                  title={"View " + l.borrower + " loan"}
                   onClick={() => setSelected(l)}
                 >
                   <Ellipsis />
@@ -404,10 +402,18 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
     );
   return (
     <div className="app-shell">
+      {mobile && (
+        <Button
+          variant="ghost"
+          className="navigation-backdrop"
+          aria-label="Close navigation"
+          onClick={() => setMobile(false)}
+        />
+      )}
       <aside className={"sidebar " + (mobile ? "sidebar-open" : "")}>
-        <Link to="/" className="brand">
+        <Link to="/" className="brand" onClick={() => setMobile(false)}>
           <span className="brand-mark">
-            <Leaf />
+            <img src="/favicon.svg" alt="" />
           </span>
           <span className="brand-name">
             DaliNvest<small>FINANCIAL SERVICES</small>
@@ -418,7 +424,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
           <div>
             My workspace<small>Loan management</small>
           </div>
-          <ChevronDown size={14} />
         </div>
         <div className="nav-label">WORKSPACE</div>
         <nav>
@@ -439,12 +444,9 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
         </nav>
         <div className="sidebar-bottom">
           <div className="secure-note">
-            <ShieldCheck size={20} />
-            <strong>Your portfolio. Protected.</strong>
-            <p>Private records, peace of mind.</p>
             <span>
-              <i />
-              Lovable Cloud connected
+              <ShieldCheck size={14} />
+              Private workspace
             </span>
           </div>
           <Button
@@ -452,7 +454,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             variant="ghost"
             className={"nav-item " + (view === "settings" ? "nav-active" : "")}
           >
-            <Link to="/settings">
+            <Link to="/settings" onClick={() => setMobile(false)}>
               <Settings />
               Settings
             </Link>
@@ -482,7 +484,9 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               variant="ghost"
               size="icon"
               className="mobile-menu"
-              aria-label="Open navigation"
+              aria-label={mobile ? "Close navigation" : "Open navigation"}
+              title={mobile ? "Close navigation" : "Open navigation"}
+              aria-expanded={mobile}
               onClick={() => setMobile(!mobile)}
             >
               <Menu />
@@ -496,14 +500,11 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             <Button
               variant="ghost"
               size="icon"
-              title="Upcoming payments"
-              aria-label="Upcoming payments"
-              onClick={() => {
-                setSelected(active[0] ?? null);
-                if (!active.length) toast.info("No payments are due");
-              }}
+              asChild
+              title="Manage repayments"
+              aria-label="Manage repayments"
             >
-              <Bell />
+              <Link to="/repayments"><HandCoins /></Link>
             </Button>
             <span className="account-avatar small-avatar">{initials(portfolio.email)}</span>
           </div>
@@ -578,7 +579,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                     <div className="metric-value">{money(m.value)}</div>
                     <div className="metric-bottom">
                       <span className={m.tone === 2 ? "metric-warning" : "metric-detail"}>
-                        {m.tone === 2 ? <ArrowDownRight size={13} /> : <ArrowUpRight size={13} />}{" "}
                         {m.detail}
                       </span>
                     </div>
@@ -783,6 +783,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                       variant="ghost"
                       key={s}
                       className={status === s ? "filter-active" : ""}
+                      aria-pressed={status === s}
                       onClick={() => setStatus(s)}
                     >
                       {s}
@@ -851,6 +852,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                           variant="ghost"
                           size="icon"
                           aria-label={"View " + l.borrower}
+                          title={"View " + l.borrower}
                           onClick={() => setSelected(l)}
                         >
                           <ArrowUpRight />
@@ -966,7 +968,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   <strong>Display currency</strong>
                   <p>Currency used throughout your portfolio</p>
                 </div>
-                <span className="status status-active">AZN · Azerbaijani manat</span>
+                <span className="settings-value">AZN · Azerbaijani manat</span>
               </div>
               <div className="settings-row">
                 <div>
@@ -982,7 +984,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   <strong>Interest method</strong>
                   <p>A fixed agreed percentage per loan, whatever its duration.</p>
                 </div>
-                <span className="status status-active">Agreed interest</span>
+                <span className="settings-value">Agreed interest</span>
               </div>
             </section>
           )}

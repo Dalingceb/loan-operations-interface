@@ -37,3 +37,4 @@ use the editor.
 - The ledger is shared by the members listed in `src/lib/workspace.server.ts`: authenticate every server function, check the role there, then use the admin client scoped to `WORKSPACE_ID` (RLS stays owner-scoped for direct access); enforce repayment balance limits under a database row lock to prevent concurrent overpayments.
 - Require sign-in before showing the workspace and never seed demo records, so every figure comes from the user's own ledger.
 - Share the portfolio provider across content routes; keep page-specific metadata on each leaf route.
+- Use the same public SVG brand asset for the displayed logo and favicon so the two stay consistent.
