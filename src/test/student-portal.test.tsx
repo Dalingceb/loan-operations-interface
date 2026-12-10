@@ -49,6 +49,7 @@ const submit = () => fireEvent.click(screen.getByRole("button", { name: /submit 
 function fillCommon() {
   type(/^Full name/, "Test Student");
   type(/^Dormitory room/, "214");
+  type(/^Amount/, "100");
   type(/^Phone number/, "+994 50 123 45 67");
   type(/^Student number/, "S-100");
   type(/^Purpose/, "Food & groceries");
@@ -90,6 +91,17 @@ describe("Student request form", () => {
     const purpose = screen.getByLabelText(/^Purpose/) as HTMLSelectElement;
     expect(purpose.tagName).toBe("SELECT");
     expect([...purpose.options].map((o) => o.text)).toContain("Food & groceries");
+  });
+
+  it("shows duration and terms fields only when custom terms are requested", () => {
+    renderPortal();
+    expect(screen.queryByLabelText(/^Duration/)).toBeNull();
+    expect((screen.getByLabelText(/^Amount/) as HTMLInputElement).value).toBe("");
+    fireEvent.click(screen.getByLabelText(/Request custom terms/));
+    expect(screen.getByLabelText(/^Duration/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Requested terms/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Request custom terms/));
+    expect(screen.queryByLabelText(/^Duration/)).toBeNull();
   });
 
   it("asks for bank details only when the money is wired", () => {

@@ -59,9 +59,10 @@ function Field({
 export function StudentPortal() {
   const { userId, authReady, role, email } = usePortfolio();
   const [tab, setTab] = useState<"request" | "history">("request");
-  const [amount, setAmount] = useState("100");
-  const [days, setDays] = useState("30");
+  const [amount, setAmount] = useState("");
   const [custom, setCustom] = useState(false);
+  const [customDays, setCustomDays] = useState("");
+  const days = custom && customDays ? Number(customDays) : STANDARD_LOAN.maximumDays;
   const [method, setMethod] = useState<"cash" | "wire_transfer">("cash");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -77,7 +78,7 @@ export function StudentPortal() {
   });
   const pending = requests.data?.find((r) => r.status === "pending");
   const today = format(new Date(), "yyyy-MM-dd");
-  const dueOn = dueDateFrom(today, Number(days) || 0);
+  const dueOn = dueDateFrom(today, days);
   const locked = !userId || !!pending;
 
   async function signIn() {
@@ -126,7 +127,7 @@ export function StudentPortal() {
       room: text("room"),
       phone: text("phone"),
       amount: Number(amount),
-      duration_days: Number(days),
+      duration_days: days,
       purpose: text("purpose"),
       repayment_plan: text("repayment_plan"),
       custom_terms: custom,
@@ -163,9 +164,9 @@ export function StudentPortal() {
       const result = await send({ data: parsed.data });
       setSuccess(`Request ${result.id.slice(0, 8).toUpperCase()} submitted.`);
       form.reset();
-      setAmount("100");
-      setDays("30");
+      setAmount("");
       setCustom(false);
+      setCustomDays("");
       setMethod("cash");
       setTab("history");
       await client.invalidateQueries({ queryKey: ["my-requests"] });
@@ -349,18 +350,8 @@ export function StudentPortal() {
                           min="0.01"
                           step="0.01"
                           value={amount}
+                          placeholder="0.00"
                           onChange={(e) => setAmount(e.target.value)}
-                        />
-                      </Field>
-                      <Field label="Duration (days)" error={fieldErrors["duration_days"]}>
-                        <Input
-                          name="duration_days"
-                          type="number"
-                          inputMode="numeric"
-                          min="1"
-                          max={custom ? 365 : STANDARD_LOAN.maximumDays}
-                          value={days}
-                          onChange={(e) => setDays(e.target.value)}
                         />
                       </Field>
                       <Field label="Purpose" error={fieldErrors["purpose"]}>
@@ -388,16 +379,33 @@ export function StudentPortal() {
                       <input
                         type="checkbox"
                         checked={custom}
-                        onChange={(e) => setCustom(e.target.checked)}
+                        onChange={(e) => {
+                          setCustom(e.target.checked);
+                          if (!e.target.checked) setCustomDays("");
+                        }}
                       />
                       Request custom terms
                     </label>
                     {custom && (
-                      <Field label="Requested terms" error={fieldErrors["custom_terms_reason"]}>
-                        <textarea name="custom_terms_reason" maxLength={1000} rows={2} />
-                      </Field>
+                      <div className="student-form-grid">
+                        <Field label="Duration (days)" error={fieldErrors["duration_days"]}>
+                          <Input
+                            name="duration_days"
+                            type="number"
+                            inputMode="numeric"
+                            min="1"
+                            max={365}
+                            value={customDays}
+                            placeholder={String(STANDARD_LOAN.maximumDays)}
+                            onChange={(e) => setCustomDays(e.target.value)}
+                          />
+                        </Field>
+                        <Field label="Requested terms" error={fieldErrors["custom_terms_reason"]}>
+                          <textarea name="custom_terms_reason" maxLength={1000} rows={2} />
+                        </Field>
+                      </div>
                     )}
-                    {!custom && (
+                    {!custom && Number(amount) > 0 && (
                       <div className="student-estimate">
                         <span>
                           Repayable by{" "}
