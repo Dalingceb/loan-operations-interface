@@ -111,7 +111,7 @@ function Foundation({ compact = false }: { compact?: boolean }) {
   return (
     <section
       aria-label="Our foundation and mission"
-      className={"rounded-lg border bg-card text-card-foreground " + (compact ? "p-4" : "my-6 p-5")}
+      className={"rounded-lg border bg-card text-card-foreground " + (compact ? "p-4" : "p-5")}
     >
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
         Our foundation
@@ -173,7 +173,6 @@ function SignInScreen() {
         </svg>
         Continue with Google
       </Button>
-      <Foundation compact />
     </main>
   );
 }
@@ -561,6 +560,9 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
         </div>
       </aside>
       <div className="main-shell">
+        <div className="px-4 pt-4 md:px-8">
+          <Foundation />
+        </div>
         <header className="topbar">
           <div className="breadcrumb">
             <Button
@@ -1100,7 +1102,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               </section>
             </>
           )}
-          <Foundation />
           <footer className="page-footer">
             <span>DaliNvest</span>
             <span>
