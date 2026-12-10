@@ -54,10 +54,10 @@ afterEach(() => {
 });
 
 describe("Application review", () => {
-  it("tells the manager which number to look for in the dorm group", async () => {
+  it("shows the number to look up in the group", async () => {
     mocks.rows = [base];
     renderReview();
-    expect(await screen.findByText("Verify in the dorm group")).toBeTruthy();
+    expect(await screen.findByText("Verification")).toBeTruthy();
     expect(screen.getAllByText("+994501234567").length).toBeGreaterThan(0);
     expect(screen.getByText("S-100")).toBeTruthy();
   });
@@ -94,7 +94,7 @@ describe("Application review", () => {
     mocks.rows = [{ ...base, status: "approved", decision_note: "Verified in group." }];
     const onRecordLoan = renderReview();
     fireEvent.click(await screen.findByRole("button", { name: "Approved" }));
-    fireEvent.click(await screen.findByRole("button", { name: /record loan from this request/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /record loan/i }));
     expect(onRecordLoan).toHaveBeenCalledWith(expect.objectContaining({ id: base.id }));
   });
 
@@ -103,6 +103,6 @@ describe("Application review", () => {
     mocks.rows = [base];
     renderReview();
     expect(await screen.findByText(/read-only access/i)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /approve request/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^approve$/i })).toBeNull();
   });
 });

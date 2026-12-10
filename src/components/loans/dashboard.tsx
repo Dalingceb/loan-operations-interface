@@ -82,15 +82,6 @@ const titles = {
   settings: "Workspace settings",
   applications: "Student applications",
 };
-const subtitles = {
-  overview: "A clear picture of your lending business, all in one place.",
-  loans: "Every loan, from disbursement to the final payment.",
-  borrowers: "The people behind your portfolio.",
-  repayments: "Keep every payment accounted for.",
-  reports: "Understand where your money goes and how it performs.",
-  settings: "Your workspace and account preferences.",
-  applications: "BHOS dormitory requests, reviewed by Brilliance Dlamini.",
-};
 function initials(name: string) {
   return name
     .split(" ")
@@ -124,7 +115,7 @@ function SignInScreen() {
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-3 px-4">
       <img src="/favicon.svg" alt="" className="h-10 w-10" />
       <h1 className="text-xl font-semibold">DaliNvest Financial Services</h1>
-      <p className="text-sm text-muted-foreground">Sign in to manage your loans and repayments.</p>
+      <p className="text-sm text-muted-foreground">Sign in to continue.</p>
       <Button
         variant="outline"
         className="google-signin"
@@ -432,11 +423,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
         <div className="empty-state">
           <HandCoins />
           <h3>No loans found</h3>
-          <p>
-            {loans.length
-              ? "Try a different search or status."
-              : "Add your first loan to start your portfolio."}
-          </p>
           <Button onClick={() => setModal("loan")}>
             <Plus />
             New loan
@@ -525,10 +511,9 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             </Link>
           </Button>
           <div className="account">
-            <span className="account-avatar">{initials(member.name)}</span>
+            <span className="account-avatar">{initials(member.title)}</span>
             <div>
-              <strong>{member.name}</strong>
-              <small>{member.title}</small>
+              <strong>{member.title}</strong>
             </div>
             <Button
               variant="ghost"
@@ -573,7 +558,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 <HandCoins />
               </Link>
             </Button>
-            <span className="account-avatar small-avatar">{initials(member.name)}</span>
+            <span className="account-avatar small-avatar">{initials(member.title)}</span>
           </div>
         </header>
         <main>
@@ -581,7 +566,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             <div>
               <div className="eyebrow">DALINVEST FINANCIAL SERVICES</div>
               <h1>{titles[view]}</h1>
-              <p>{subtitles[view]}</p>
             </div>
             <div className="heading-actions">
               <Button variant="outline" onClick={exportData}>
@@ -657,7 +641,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   <div className="section-heading">
                     <div>
                       <h2>Cash flow</h2>
-                      <p>Disbursements and collections over time</p>
                     </div>
                     <select
                       aria-label="Chart period"
@@ -758,7 +741,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   <div className="section-heading">
                     <div>
                       <h2>Loan breakdown</h2>
-                      <p>By current status</p>
                     </div>
                     <HandCoins size={18} />
                   </div>
@@ -828,11 +810,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                     {view === "overview" ? "Recent loans" : "Loan portfolio"}{" "}
                     <span className="count-badge">{loans.length}</span>
                   </h2>
-                  <p>
-                    {view === "overview"
-                      ? "Your latest lending activity at a glance"
-                      : "Manage your active, overdue and settled loans"}
-                  </p>
                 </div>
                 {view === "overview" && (
                   <Button asChild variant="ghost">
@@ -999,7 +976,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               <div className="section-heading">
                 <div>
                   <h2>Portfolio financials</h2>
-                  <p>Agreed and overdue interest across the portfolio</p>
                 </div>
                 <Button variant="outline" onClick={exportData}>
                   <Download />
@@ -1023,8 +999,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 ))}
               </div>
               <div className="report-note">
-                Interest is contracted, not recognized profit. Repayments include principal and
-                interest; operating expenses are not included.
+                Contracted interest is not recognized profit. Operating expenses are excluded.
               </div>
             </section>
           )}
@@ -1036,16 +1011,13 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 <div className="settings-row">
                   <div>
                     <strong>Display currency</strong>
-                    <p>Currency used throughout your portfolio</p>
                   </div>
                   <span className="settings-value">AZN · Azerbaijani manat</span>
                 </div>
                 <div className="settings-row">
                   <div>
-                    <strong>{member.name}</strong>
-                    <p>
-                      {member.title} · {portfolio.email}
-                    </p>
+                    <strong>{member.title}</strong>
+                    <p>{portfolio.email}</p>
                   </div>
                   <Button variant="outline" onClick={() => void supabase.auth.signOut()}>
                     Sign out
@@ -1053,10 +1025,9 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 </div>
                 <div className="settings-row">
                   <div>
-                    <strong>{otherMember.name}</strong>
-                    <p>{otherMember.title} and shared-workspace member</p>
+                    <strong>{otherMember.title}</strong>
                   </div>
-                  <span className="settings-value">{otherMember.title}</span>
+                  <span className="settings-value">Member</span>
                 </div>
               </section>
               <section className="settings-section">
@@ -1064,57 +1035,41 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 <div className="settings-row">
                   <div>
                     <strong>Borrower eligibility</strong>
-                    <p>
-                      BHOS students residing in the Main Campus Dormitory only, with a valid bank
-                      statement reviewed before disbursement.
-                    </p>
+                    <p>BHOS students residing in the Main Campus Dormitory.</p>
                   </div>
                 </div>
                 <div className="settings-row">
                   <div>
                     <strong>Standard terms</strong>
-                    <p>
-                      Up to 30 days at 30% simple interest. Installments are permitted, and custom
-                      terms require a recorded client request.
-                    </p>
+                    <p>Up to 30 days at 30% simple interest. Custom terms by recorded request.</p>
                   </div>
                 </div>
                 <div className="settings-row">
                   <div>
-                    <strong>Due diligence and disbursement</strong>
-                    <p>
-                      Background checks are at the loan manager's discretion. Loans may be issued in
-                      cash or by wire transfer.
-                    </p>
+                    <strong>Disbursement</strong>
+                    <p>Cash or wire transfer.</p>
                   </div>
                 </div>
                 <div className="settings-row">
                   <div>
                     <strong>Overdue interest</strong>
-                    <p>
-                      Every loan records its own rate, charging frequency and calculation basis.
-                    </p>
+                    <p>Rate, frequency and basis are set per loan.</p>
                   </div>
                 </div>
                 <div className="settings-row">
                   <div>
                     <strong>Manager authority</strong>
-                    <p>
-                      Brilliance Dlamini may approve or reject applications autonomously, without
-                      communicating every decision to the partner.
-                    </p>
+                    <p>Only the Loan Manager approves or rejects applications.</p>
                   </div>
                 </div>
               </section>
             </>
           )}
           <footer className="page-footer">
-            <span>
-              DaliNvest <span>Less admin. More clarity.</span>
-            </span>
+            <span>DaliNvest</span>
             <span>
               <ShieldCheck size={13} />
-              Your workspace is private
+              Private workspace
             </span>
           </footer>
         </main>
@@ -1310,10 +1265,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   />
                 </label>
               )}
-              <p className="form-note">
-                Standard loans carry 30% simple interest for no more than 30 days. Installments are
-                allowed; the remaining agreed balance is due on the due date.
-              </p>
             </fieldset>
             <fieldset className="form-section">
               <legend>Overdue interest</legend>
@@ -1348,10 +1299,6 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   </option>
                 </select>
               </label>
-              <p className="form-note">
-                Interest is added after each completed overdue period. Payments made during a period
-                reduce later charges on the outstanding-agreed-balance basis.
-              </p>
             </fieldset>
             <Button type="submit" disabled={busy}>
               {busy ? "Saving…" : "Create loan"}

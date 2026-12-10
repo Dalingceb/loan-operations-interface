@@ -44,18 +44,18 @@ function renderPortal() {
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const tick = (label: RegExp) => fireEvent.click(screen.getByLabelText(label));
-const submit = () => fireEvent.click(screen.getByRole("button", { name: /send my request/i }));
+const submit = () => fireEvent.click(screen.getByRole("button", { name: /submit request/i }));
 
 function fillCommon() {
   type(/^Full name/, "Test Student");
   type(/^Dormitory room/, "214");
-  type(/^Phone number in the dorm group/, "+994 50 123 45 67");
+  type(/^Phone number/, "+994 50 123 45 67");
   type(/^Student number/, "S-100");
-  type(/^What is it for/, "Food & groceries");
-  type(/^How will you repay/, "Family support");
-  tick(/I am currently a BHOS student/);
-  tick(/I live in the Main Campus Dormitory/);
-  tick(/I have read these terms/);
+  type(/^Purpose/, "Food & groceries");
+  type(/^Repayment source/, "Family support");
+  tick(/I am a current BHOS student/);
+  tick(/I reside in the Main Campus Dormitory/);
+  tick(/I have read and accept the terms/);
 }
 
 beforeEach(() => {
@@ -87,21 +87,20 @@ describe("Student request form", () => {
 
   it("offers the dropdown choices and no free-text purpose", () => {
     renderPortal();
-    const purpose = screen.getByLabelText(/^What is it for/) as HTMLSelectElement;
+    const purpose = screen.getByLabelText(/^Purpose/) as HTMLSelectElement;
     expect(purpose.tagName).toBe("SELECT");
     expect([...purpose.options].map((o) => o.text)).toContain("Food & groceries");
-    expect(screen.queryByLabelText(/^Purpose$/)).toBeNull();
   });
 
   it("asks for bank details only when the money is wired", () => {
     renderPortal();
-    expect(screen.queryByLabelText(/IBAN or account number/)).toBeNull();
+    expect(screen.queryByLabelText(/^IBAN/)).toBeNull();
     fireEvent.click(screen.getByLabelText(/Wire transfer/));
     expect(screen.getByLabelText(/^Bank name/)).toBeTruthy();
     expect(screen.getByLabelText(/^Account holder/)).toBeTruthy();
-    expect(screen.getByLabelText(/IBAN or account number/)).toBeTruthy();
-    fireEvent.click(screen.getByLabelText(/Cash in the dorm/));
-    expect(screen.queryByLabelText(/IBAN or account number/)).toBeNull();
+    expect(screen.getByLabelText(/^IBAN/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/^Cash/));
+    expect(screen.queryByLabelText(/^IBAN/)).toBeNull();
   });
 
   it("blocks a mistyped Azerbaijani IBAN", async () => {
@@ -110,7 +109,7 @@ describe("Student request form", () => {
     fillCommon();
     type(/^Bank name/, "Kapital Bank");
     type(/^Account holder/, "Test Student");
-    type(/IBAN or account number/, IBAN.slice(0, -1) + "5");
+    type(/^IBAN/, IBAN.slice(0, -1) + "5");
     submit();
     expect(await screen.findByText(/Azerbaijani IBAN is not valid/)).toBeTruthy();
     expect(mocks.submitRequest).not.toHaveBeenCalled();
@@ -145,7 +144,7 @@ describe("Student request form", () => {
     fillCommon();
     type(/^Bank name/, "Kapital Bank");
     type(/^Account holder/, "Test Student");
-    type(/IBAN or account number/, "az21 nabz 0000 0000 1370 1000 1944");
+    type(/^IBAN/, "az21 nabz 0000 0000 1370 1000 1944");
     submit();
     await waitFor(() => expect(mocks.submitRequest).toHaveBeenCalledTimes(1));
     expect(mocks.submitRequest.mock.calls[0]![0].data).toMatchObject({
@@ -170,9 +169,9 @@ describe("Student request form", () => {
       },
     ]);
     renderPortal();
-    expect(await screen.findByText(/Your request is being reviewed/)).toBeTruthy();
+    expect(await screen.findByText(/Request under review/)).toBeTruthy();
     expect(
-      (screen.getByRole("button", { name: /send my request/i }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: /submit request/i }) as HTMLButtonElement).disabled,
     ).toBe(true);
   });
 });

@@ -62,7 +62,7 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
       )}
       {!canReviewRequests(role) && (
         <p className="py-4 text-muted-foreground">
-          Brilliance Dlamini makes approval and rejection decisions. You have read-only access.
+          Read-only access. Only the Loan Manager can approve or decline requests.
         </p>
       )}
       {requests.isPending ? (
@@ -87,17 +87,16 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
                   <strong>AZN {Number(r.amount).toFixed(2)}</strong>
                 </header>
                 <div className="verify-box">
-                  <strong>Verify in the dorm group</strong>
+                  <strong>Verification</strong>
                   <br />
-                  Search for <b>{r.phone}</b> in the group member list. The applicant gave the name{" "}
-                  <b>{r.full_name}</b>.
+                  Group lookup: <b>{r.phone}</b> ({r.full_name})
                   <br />
-                  Second check: student number <b>{r.student_id}</b>
+                  Student number: <b>{r.student_id}</b>
                 </div>
                 {flags.length > 0 && (
                   <div className="review-flags" role="note">
                     <strong>
-                      <TriangleAlert size={13} className="inline -mt-0.5" /> Look closer
+                      <TriangleAlert size={13} className="inline -mt-0.5" /> Flags
                     </strong>
                     <ul>
                       {flags.map((f) => (
@@ -120,7 +119,7 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
                     <dd>
                       {r.duration_days} days · {r.custom_terms ? "Custom" : "30% simple interest"}
                       <br />
-                      {r.disbursement_method === "cash" ? "Cash in the dorm" : "Wire transfer"}
+                      {r.disbursement_method === "cash" ? "Cash" : "Wire transfer"}
                     </dd>
                   </div>
                   <div>
@@ -133,7 +132,7 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
                 </dl>
                 {r.disbursement_method === "wire_transfer" && (
                   <div className="bank-box">
-                    <strong>Send the money to</strong>
+                    <strong>Payment details</strong>
                     <br />
                     Bank: {r.bank_name}
                     <br />
@@ -146,7 +145,7 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
                   <strong>Purpose:</strong> {r.purpose}
                 </p>
                 <p>
-                  <strong>Repays from:</strong> {r.repayment_plan}
+                  <strong>Repayment source:</strong> {r.repayment_plan}
                 </p>
                 {r.custom_terms && (
                   <p>
@@ -173,7 +172,7 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
                   }}
                 >
                   <FileText />
-                  Prepare bank statement
+                  Bank statement
                 </Button>
                 {links[r.id] && (
                   <a
@@ -182,13 +181,13 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Open private statement (expires in 2 minutes)
+                    Open statement (expires in 2 minutes)
                   </a>
                 )}
                 {r.status === "pending" && canReviewRequests(role) ? (
                   <form className="application-decision" onSubmit={(e) => e.preventDefault()}>
                     <label>
-                      Decision note (visible to student)
+                      Decision note (visible to applicant)
                       <textarea
                         name="decision_note"
                         minLength={5}
@@ -198,8 +197,8 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
                       />
                     </label>
                     <label className="student-check">
-                      <input type="checkbox" required />I found this person in the dorm group and
-                      checked their student number and bank statement.
+                      <input type="checkbox" required />
+                      Group membership, student number and bank statement verified.
                     </label>
                     <div className="flex flex-wrap gap-2">
                       <Button
@@ -210,7 +209,7 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
                         }}
                       >
                         <Check />
-                        Approve request
+                        Approve
                       </Button>
                       <Button
                         variant="destructive"
@@ -221,13 +220,9 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
                         }}
                       >
                         <X />
-                        Decline request
+                        Decline
                       </Button>
                     </div>
-                    <small>
-                      Approval does not create a loan or send money. Use "Record loan" afterwards,
-                      once final terms are agreed.
-                    </small>
                   </form>
                 ) : (
                   <>
@@ -238,7 +233,7 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
                     {r.status === "approved" && (
                       <Button className="mt-3" onClick={() => onRecordLoan(r)}>
                         <HandCoins />
-                        Record loan from this request
+                        Record loan
                       </Button>
                     )}
                   </>
@@ -250,8 +245,7 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
       {requests.data && !all.some((r) => filter === "all" || r.status === filter) && (
         <div className="empty-state">
           <FileText />
-          <h3>No applications here</h3>
-          <p>Student requests will appear here for review.</p>
+          <h3>No applications</h3>
         </div>
       )}
     </section>

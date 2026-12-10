@@ -1,22 +1,10 @@
-# Loan management
+# Roadmap
 
-- [x] Build dashboard and loan, borrower, repayment, report and settings views.
-- [x] Connect private saved loans and repayments with sign-in.
-- [x] Verify financial calculations and loan/repayment flows.
-- [x] Apply DaliNvest Financial Services branding and AZN currency.
-- [x] Match the favicon to the existing logo.
-- [x] Remove misleading visual controls and verify the finished interface.
-- [x] Add professional member names and lending-policy guidance.
-- [x] Enforce eligibility, standard/custom terms and disbursement details for new loans.
-- [x] Accrue overdue interest and enforce repayment limits against the current balance.
-- [x] Add per-loan overdue rate, frequency and calculation-basis controls.
-- [x] Verify calculations, loan/repayment flows and desktop/mobile presentation.
-- [x] Correct Brilliance's manager assignment and Dalingcebo's partner assignment.
-- [x] Add a BHOS student request form with private supporting documents and request tracking.
-- [x] Add manager application review and verify student and management flows.
-- [x] Redesign the student portal as a BHOS dorm-community experience with residents-only framing.
-- [x] Verify students through the dorm group (phone number) with the student number as a second manual check.
-- [x] Replace free-text purpose and repayment plan with non-disclosing dropdowns.
-- [x] Collect bank name, account holder and IBAN/account number for wire transfers, with Azerbaijani IBAN checksum validation.
-- [x] Require terms acceptance and allow one open request per student.
-- [x] Show the manager the dorm-group check, bank details and duplicate/mismatch flags, and prefill a new loan from an approved request.
+- [x] Dashboard, loans, borrowers, repayments, reports and settings
+- [x] Authentication and private saved data
+- [x] Lending policy: eligibility, standard and custom terms, disbursement details
+- [x] Overdue interest with per-loan rate, frequency and basis
+- [x] Student loan request form with private documents and request tracking
+- [x] Manager review: verification, bank details, duplicate and mismatch flags
+- [x] Wire transfer details with Azerbaijani IBAN validation
+- [x] Terms acceptance and one open request per student

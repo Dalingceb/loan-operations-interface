@@ -5,15 +5,15 @@ import { usePortfolio } from "@/components/loans/portfolio";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "BHOS Student Loans | DaliNvest Financial Services" },
+      { title: "Student Loans | DaliNvest Financial Services" },
       {
         name: "description",
-        content: "Request a student loan with DaliNvest, exclusively for BHOS Main Campus Dormitory residents.",
+        content: "Student loan requests for BHOS Main Campus Dormitory residents.",
       },
-      { property: "og:title", content: "BHOS Student Loans | DaliNvest Financial Services" },
+      { property: "og:title", content: "Student Loans | DaliNvest Financial Services" },
       {
         property: "og:description",
-        content: "Request a student loan with DaliNvest, exclusively for BHOS Main Campus Dormitory residents.",
+        content: "Student loan requests for BHOS Main Campus Dormitory residents.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

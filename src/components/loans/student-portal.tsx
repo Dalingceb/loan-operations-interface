@@ -4,19 +4,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
-  GraduationCap,
   ArrowUpRight,
-  ShieldCheck,
   LogOut,
   FileText,
   Check,
-  Clock,
-  KeyRound,
   Banknote,
   Landmark,
   UsersRound,
   Send,
-  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,27 +29,17 @@ import {
 import { STANDARD_LOAN } from "@/lib/lending-policy";
 
 const steps = [
-  { icon: Send, title: "Request", text: "Fill in the form below. It takes about three minutes." },
-  {
-    icon: UsersRound,
-    title: "Dorm check",
-    text: "We confirm you in the dorm group, then check your student number and statement.",
-  },
-  {
-    icon: Banknote,
-    title: "Get funded",
-    text: "Approved? Collect cash in the dorm or get a wire transfer.",
-  },
+  { icon: Send, title: "Request" },
+  { icon: UsersRound, title: "Verification" },
+  { icon: Banknote, title: "Disbursement" },
 ];
 
 function Field({
   label,
-  hint,
   error,
   children,
 }: {
   label: string;
-  hint?: string | undefined;
   error?: string | undefined;
   children: ReactNode;
 }) {
@@ -62,7 +47,6 @@ function Field({
     <label className={error ? "has-error" : undefined}>
       {label}
       {children}
-      {hint && !error && <small>{hint}</small>}
       {error && (
         <small role="alert" className="field-error">
           {error}
@@ -177,9 +161,7 @@ export function StudentPortal() {
       if (upload.error) throw new Error("Your statement could not be uploaded. Please try again.");
       uploaded = true;
       const result = await send({ data: parsed.data });
-      setSuccess(
-        `Request ${result.id.slice(0, 8).toUpperCase()} sent. Brilliance will check you in the dorm group and reply here.`,
-      );
+      setSuccess(`Request ${result.id.slice(0, 8).toUpperCase()} submitted.`);
       form.reset();
       setAmount("100");
       setDays("30");
@@ -232,21 +214,9 @@ export function StudentPortal() {
       <section className="dorm-hero">
         <div className="dorm-hero-inner">
           <div className="dorm-hero-copy">
-            <div className="dorm-gate">
-              <Lock size={13} /> Residents only
-            </div>
-            <div className="campus-label">
-              <GraduationCap size={18} /> BHOS · MAIN CAMPUS DORMITORY
-            </div>
-            <h1>
-              The dorm's own lender.
-              <br />
-              <span>By residents, for residents.</span>
-            </h1>
-            <p>
-              Short student loans for the people who live where you live. We verify you through the
-              dorm group, so there are no strangers and no forms to chase.
-            </p>
+            <div className="campus-label">BHOS · MAIN CAMPUS DORMITORY</div>
+            <h1>Student Loans</h1>
+            <p>Short-term loans for Main Campus Dormitory residents.</p>
             <ul className="dorm-facts">
               <li>
                 <strong>{STANDARD_LOAN.maximumDays} days</strong>
@@ -256,27 +226,13 @@ export function StudentPortal() {
                 <strong>{STANDARD_LOAN.interestRate}%</strong>
                 <span>simple interest</span>
               </li>
-              <li>
-                <strong>1 person</strong>
-                <span>reviews every request</span>
-              </li>
             </ul>
-          </div>
-          <div className="keycard" aria-hidden="true">
-            <div className="keycard-top">
-              <KeyRound size={20} />
-              <span>ACCESS · RESIDENTS</span>
-            </div>
-            <div className="keycard-chip" />
-            <strong>Main Campus Dormitory</strong>
-            <span>BHOS STUDENT COMMUNITY</span>
-            <i />
           </div>
         </div>
       </section>
 
       <main className="student-main">
-        <ol className="dorm-steps" aria-label="How it works">
+        <ol className="dorm-steps" aria-label="Process">
           {steps.map((s, i) => (
             <li key={s.title}>
               <span className="dorm-step-icon">
@@ -286,13 +242,12 @@ export function StudentPortal() {
                 <strong>
                   {i + 1}. {s.title}
                 </strong>
-                <p>{s.text}</p>
               </div>
             </li>
           ))}
         </ol>
 
-        <div className="student-layout">
+        <div className="student-layout" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
           <section className="student-request-section">
             <div className="student-tabs" role="tablist" aria-label="Student portal">
               <Button
@@ -329,11 +284,7 @@ export function StudentPortal() {
                 {!userId && (
                   <div className="student-gate">
                     <div>
-                      <strong>Sign in first</strong>
-                      <p>
-                        Your Google account is how Brilliance replies to you. It is not shown to
-                        other students.
-                      </p>
+                      <strong>Sign in to continue</strong>
                     </div>
                     <Button
                       type="button"
@@ -348,14 +299,13 @@ export function StudentPortal() {
                 {userId && pending && (
                   <div className="student-gate">
                     <div>
-                      <strong>Your request is being reviewed</strong>
+                      <strong>Request under review</strong>
                       <p>
-                        One request at a time. You can send a new one after Brilliance has decided
-                        on request {pending.id.slice(0, 8).toUpperCase()}.
+                        One request at a time. Reference {pending.id.slice(0, 8).toUpperCase()}.
                       </p>
                     </div>
                     <Button type="button" variant="outline" onClick={() => setTab("history")}>
-                      See status
+                      View status
                     </Button>
                   </div>
                 )}
@@ -368,7 +318,7 @@ export function StudentPortal() {
                 <fieldset disabled={busy || locked}>
                   <div className="student-card">
                     <h2>
-                      <span>1</span>You, in the dorm
+                      <span>1</span>Applicant
                     </h2>
                     <div className="student-form-grid">
                       <Field label="Full name" error={fieldErrors["full_name"]}>
@@ -377,18 +327,10 @@ export function StudentPortal() {
                       <Field label="Dormitory room" error={fieldErrors["room"]}>
                         <Input name="room" maxLength={60} placeholder="e.g. 214" />
                       </Field>
-                      <Field
-                        label="Phone number in the dorm group"
-                        hint="The number you use in the dorm group. We find you there by this number."
-                        error={fieldErrors["phone"]}
-                      >
+                      <Field label="Phone number" error={fieldErrors["phone"]}>
                         <Input name="phone" type="tel" autoComplete="tel" maxLength={40} />
                       </Field>
-                      <Field
-                        label="Student number"
-                        hint="A second check only. Never shown to other students."
-                        error={fieldErrors["student_id"]}
-                      >
+                      <Field label="Student number" error={fieldErrors["student_id"]}>
                         <Input name="student_id" maxLength={60} autoComplete="off" />
                       </Field>
                     </div>
@@ -396,7 +338,7 @@ export function StudentPortal() {
 
                   <div className="student-card">
                     <h2>
-                      <span>2</span>The loan
+                      <span>2</span>Loan
                     </h2>
                     <div className="student-form-grid">
                       <Field label="Amount (AZN)" error={fieldErrors["amount"]}>
@@ -421,24 +363,20 @@ export function StudentPortal() {
                           onChange={(e) => setDays(e.target.value)}
                         />
                       </Field>
-                      <Field
-                        label="What is it for?"
-                        hint="Pick the closest. You never need to explain."
-                        error={fieldErrors["purpose"]}
-                      >
+                      <Field label="Purpose" error={fieldErrors["purpose"]}>
                         <select name="purpose" defaultValue="">
                           <option value="" disabled>
-                            Choose one…
+                            Select
                           </option>
                           {PURPOSES.map((p) => (
                             <option key={p}>{p}</option>
                           ))}
                         </select>
                       </Field>
-                      <Field label="How will you repay?" error={fieldErrors["repayment_plan"]}>
+                      <Field label="Repayment source" error={fieldErrors["repayment_plan"]}>
                         <select name="repayment_plan" defaultValue="">
                           <option value="" disabled>
-                            Choose one…
+                            Select
                           </option>
                           {REPAYMENT_SOURCES.map((p) => (
                             <option key={p}>{p}</option>
@@ -452,20 +390,17 @@ export function StudentPortal() {
                         checked={custom}
                         onChange={(e) => setCustom(e.target.checked)}
                       />
-                      I would like to ask for custom terms (longer duration or a different rate)
+                      Request custom terms
                     </label>
                     {custom && (
-                      <Field
-                        label="What terms are you asking for?"
-                        error={fieldErrors["custom_terms_reason"]}
-                      >
+                      <Field label="Requested terms" error={fieldErrors["custom_terms_reason"]}>
                         <textarea name="custom_terms_reason" maxLength={1000} rows={2} />
                       </Field>
                     )}
                     {!custom && (
                       <div className="student-estimate">
                         <span>
-                          You repay at {STANDARD_LOAN.interestRate}% simple interest, by{" "}
+                          Repayable by{" "}
                           <b>
                             {new Date(dueOn + "T12:00:00").toLocaleDateString("en-GB", {
                               day: "numeric",
@@ -481,12 +416,12 @@ export function StudentPortal() {
 
                   <div className="student-card">
                     <h2>
-                      <span>3</span>Getting your money
+                      <span>3</span>Disbursement
                     </h2>
                     <div
                       className="method-choice"
                       role="radiogroup"
-                      aria-label="How to receive the money"
+                      aria-label="Disbursement method"
                     >
                       <label className={method === "cash" ? "method-selected" : ""}>
                         <input
@@ -496,8 +431,7 @@ export function StudentPortal() {
                           onChange={() => setMethod("cash")}
                         />
                         <Banknote size={20} />
-                        <strong>Cash in the dorm</strong>
-                        <small>Collect it from Brilliance once approved.</small>
+                        <strong>Cash</strong>
                       </label>
                       <label className={method === "wire_transfer" ? "method-selected" : ""}>
                         <input
@@ -508,7 +442,6 @@ export function StudentPortal() {
                         />
                         <Landmark size={20} />
                         <strong>Wire transfer</strong>
-                        <small>We send it straight to your bank account.</small>
                       </label>
                     </div>
                     {method === "wire_transfer" && (
@@ -516,19 +449,11 @@ export function StudentPortal() {
                         <Field label="Bank name" error={fieldErrors["bank_name"]}>
                           <Input name="bank_name" maxLength={120} autoComplete="off" />
                         </Field>
-                        <Field
-                          label="Account holder"
-                          hint="Must be your own name, exactly as on the account."
-                          error={fieldErrors["account_holder"]}
-                        >
+                        <Field label="Account holder" error={fieldErrors["account_holder"]}>
                           <Input name="account_holder" maxLength={120} autoComplete="off" />
                         </Field>
                         <div className="student-wide">
-                          <Field
-                            label="IBAN or account number"
-                            hint="Money is sent here only. Check every character."
-                            error={fieldErrors["account_number"]}
-                          >
+                          <Field label="IBAN" error={fieldErrors["account_number"]}>
                             <Input
                               name="account_number"
                               maxLength={60}
@@ -544,13 +469,9 @@ export function StudentPortal() {
 
                   <div className="student-card">
                     <h2>
-                      <span>4</span>Proof and agreement
+                      <span>4</span>Documents and agreement
                     </h2>
-                    <Field
-                      label="Recent bank statement"
-                      hint="PDF, JPG or PNG, up to 5 MB. Private to you and the review team."
-                      error={fieldErrors["statement"]}
-                    >
+                    <Field label="Recent bank statement" error={fieldErrors["statement"]}>
                       <input
                         className="student-file"
                         name="statement"
@@ -559,7 +480,7 @@ export function StudentPortal() {
                       />
                     </Field>
                     <label className="student-check">
-                      <input name="bhos_student_confirmed" type="checkbox" />I am currently a BHOS
+                      <input name="bhos_student_confirmed" type="checkbox" />I am a current BHOS
                       student.
                     </label>
                     {fieldErrors["bhos_student_confirmed"] && (
@@ -568,8 +489,8 @@ export function StudentPortal() {
                       </small>
                     )}
                     <label className="student-check">
-                      <input name="dorm_residency_confirmed" type="checkbox" />I live in the Main
-                      Campus Dormitory and I am a member of the dorm group.
+                      <input name="dorm_residency_confirmed" type="checkbox" />I reside in the Main
+                      Campus Dormitory.
                     </label>
                     {fieldErrors["dorm_residency_confirmed"] && (
                       <small role="alert" className="field-error">
@@ -577,26 +498,26 @@ export function StudentPortal() {
                       </small>
                     )}
                     <div className="student-terms">
-                      <strong>The terms, in plain words</strong>
+                      <strong>Terms</strong>
                       <ul>
                         <li>
-                          Standard loans are up to {STANDARD_LOAN.maximumDays} days at{" "}
-                          {STANDARD_LOAN.interestRate}% simple interest, with no compounding.
+                          Standard term: up to {STANDARD_LOAN.maximumDays} days at{" "}
+                          {STANDARD_LOAN.interestRate}% simple interest.
                         </li>
-                        <li>Pay in installments if you like. The rest is due on the due date.</li>
+                        <li>Installments are permitted. The balance is due on the due date.</li>
                         <li>
-                          After the due date, late charges of {STANDARD_LOAN.overdueDailyRate}% a
-                          day of the unpaid balance apply, unless other terms are agreed.
+                          Overdue balances accrue {STANDARD_LOAN.overdueDailyRate}% per day unless
+                          other terms are agreed.
                         </li>
                         <li>
-                          Approval is not payment. Final terms are confirmed with Brilliance before
-                          any money moves.
+                          Approval does not constitute disbursement. Final terms are confirmed
+                          before funds are released.
                         </li>
                       </ul>
                     </div>
                     <label className="student-check">
-                      <input name="terms_accepted" type="checkbox" />I have read these terms and
-                      agree to them.
+                      <input name="terms_accepted" type="checkbox" />I have read and accept the
+                      terms.
                     </label>
                     {fieldErrors["terms_accepted"] && (
                       <small role="alert" className="field-error">
@@ -604,7 +525,7 @@ export function StudentPortal() {
                       </small>
                     )}
                     <Button type="submit" disabled={busy || locked}>
-                      {busy ? "Sending…" : "Send my request"}
+                      {busy ? "Submitting…" : "Submit request"}
                       <ArrowUpRight />
                     </Button>
                   </div>
@@ -615,13 +536,13 @@ export function StudentPortal() {
                 <h2>My requests</h2>
                 {!userId ? (
                   <>
-                    <p>Sign in to see your requests and decisions.</p>
+                    <p>Sign in to view your requests.</p>
                     <Button disabled={busy} onClick={() => void signIn()}>
                       Continue with Google
                     </Button>
                   </>
                 ) : requests.isPending ? (
-                  <p>Loading your requests…</p>
+                  <p>Loading…</p>
                 ) : requests.error ? (
                   <>
                     <p role="alert">{requests.error.message}</p>
@@ -632,7 +553,7 @@ export function StudentPortal() {
                 ) : !requests.data?.length ? (
                   <div className="student-empty">
                     <FileText />
-                    <h3>No requests yet</h3>
+                    <h3>No requests</h3>
                     <Button variant="outline" onClick={() => setTab("request")}>
                       Request a loan
                     </Button>
@@ -653,8 +574,10 @@ export function StudentPortal() {
                         </span>
                       </div>
                       <ol className="request-track" aria-label="Request progress">
-                        <li className="done">Sent</li>
-                        <li className={r.status === "pending" ? "current" : "done"}>Dorm check</li>
+                        <li className="done">Submitted</li>
+                        <li className={r.status === "pending" ? "current" : "done"}>
+                          Verification
+                        </li>
                         <li
                           className={
                             r.status === "pending"
@@ -676,8 +599,8 @@ export function StudentPortal() {
                       {r.decision_note && <p className="student-decision">{r.decision_note}</p>}
                       {r.status === "approved" && (
                         <small>
-                          Approval is not a disbursement. Brilliance will confirm the final loan
-                          terms and how you will receive the money.
+                          Approval does not constitute disbursement. Final terms will be confirmed
+                          before funds are released.
                         </small>
                       )}
                     </article>
@@ -686,50 +609,11 @@ export function StudentPortal() {
               </section>
             )}
           </section>
-
-          <aside className="student-aside">
-            <div className="aside-block">
-              <h2>
-                <UsersRound size={18} /> Why the dorm group?
-              </h2>
-              <p>
-                Student numbers are personal, so they are not our main check. Everyone who lives in
-                the dorm is already in the dorm group. Brilliance finds your number there, which
-                proves you are one of us.
-              </p>
-            </div>
-            <div className="student-term">
-              <Clock />
-              <div>
-                <strong>Up to {STANDARD_LOAN.maximumDays} days</strong>
-                <p>Standard term, with installments welcome.</p>
-              </div>
-            </div>
-            <div className="student-term">
-              <FileText />
-              <div>
-                <strong>{STANDARD_LOAN.interestRate}% simple interest</strong>
-                <p>AZN 100 borrowed, AZN 130 repaid. No compounding during the agreed term.</p>
-              </div>
-            </div>
-            <div className="student-term">
-              <ShieldCheck />
-              <div>
-                <strong>Private by design</strong>
-                <p>Your statement, number and bank details are seen only by the review team.</p>
-              </div>
-            </div>
-            <div className="student-manager">
-              <span>YOUR LOAN MANAGER</span>
-              <strong>Brilliance Dlamini</strong>
-              <p>Each request is reviewed by a person. Custom terms may be considered.</p>
-            </div>
-          </aside>
         </div>
       </main>
       <footer className="student-footer">
         <span>DaliNvest Financial Services · AZN</span>
-        <span>Independent lending service. Not an official BHOS service.</span>
+        <span>Independent service, not affiliated with BHOS.</span>
       </footer>
     </div>
   );

@@ -90,7 +90,7 @@ export const reviewRequest = createServerFn({ method: "POST" })
     const { openWorkspace } = await import("./workspace.server");
     const { db, role } = await openWorkspace(context.userId);
     if (!canReviewRequests(role))
-      throw new Error("Only Brilliance Dlamini, the loan manager, may decide applications.");
+      throw new Error("Only the Loan Manager may decide applications.");
     const result = await db
       .from("loan_requests")
       .update({

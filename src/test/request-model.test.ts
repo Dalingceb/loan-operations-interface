@@ -76,9 +76,9 @@ describe("BHOS loan requests", () => {
     expect(requestEstimate(100)).toBe(130);
     expect(dueDateFrom("2026-12-11", 30)).toBe("2027-01-10");
   });
-  it("assigns manager authority to Brilliance, not Dalingcebo", () => {
-    expect(workspaceMembers.owner).toEqual({ name: "Brilliance Dlamini", title: "Loan Manager" });
-    expect(workspaceMembers.partner).toEqual({ name: "Dalingcebo Dlamini", title: "Partner" });
+  it("assigns manager authority to the owner role only", () => {
+    expect(workspaceMembers.owner).toEqual({ title: "Loan Manager" });
+    expect(workspaceMembers.partner).toEqual({ title: "Partner" });
     expect(canReviewRequests("owner")).toBe(true);
     expect(canReviewRequests("partner")).toBe(false);
     expect(canReviewRequests(null)).toBe(false);
