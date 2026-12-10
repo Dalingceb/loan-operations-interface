@@ -1059,7 +1059,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 <div className="settings-row">
                   <div>
                     <strong>Manager authority</strong>
-                    <p>Only the Loan Manager approves or rejects applications.</p>
+                    <p>The Loan Manager and the Partner can approve or reject applications.</p>
                   </div>
                 </div>
               </section>
@@ -1379,7 +1379,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 <Plus />
                 Record repayment
               </Button>
-              {portfolio.role === "owner" && (
+              {portfolio.role && (
                 <Button
                   variant="destructive"
                   disabled={busy}

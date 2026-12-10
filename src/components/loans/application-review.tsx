@@ -60,11 +60,7 @@ export function ApplicationReview({ onRecordLoan }: { onRecordLoan: (r: ReviewRe
           {error}
         </p>
       )}
-      {!canReviewRequests(role) && (
-        <p className="py-4 text-muted-foreground">
-          Read-only access. Only the Loan Manager can approve or decline requests.
-        </p>
-      )}
+      {!canReviewRequests(role) && <p className="py-4 text-muted-foreground">Read-only access.</p>}
       {requests.isPending ? (
         <p className="py-6">Loading applications…</p>
       ) : requests.error ? (

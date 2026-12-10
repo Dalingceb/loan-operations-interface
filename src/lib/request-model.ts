@@ -114,7 +114,8 @@ export function loanPurposeFor(purpose: string) {
   return "Personal";
 }
 
-export const canReviewRequests = (role: string | null | undefined) => role === "owner";
+export const canReviewRequests = (role: string | null | undefined) =>
+  role === "owner" || role === "partner";
 
 export const requestEstimate = (amount: number) =>
   Math.round(amount * (1 + STANDARD_LOAN.interestRate / 100) * 100) / 100;

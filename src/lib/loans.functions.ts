@@ -94,7 +94,7 @@ export const deleteLoan = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { openWorkspace, WORKSPACE_ID } = await import("./workspace.server");
     const { db, role } = await openWorkspace(context.userId);
-    if (role !== "owner") throw new Error("Only the loan manager can delete loans.");
+    if (!role) throw new Error("You are not authorised to delete loans.");
     // Repayments are removed with the loan by the database cascade.
     const result = await db.from("loans").delete().eq("id", data.id).eq("user_id", WORKSPACE_ID);
     if (result.error) throw new Error("Could not delete the loan. Please try again.");

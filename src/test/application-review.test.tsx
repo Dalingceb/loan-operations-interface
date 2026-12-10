@@ -90,7 +90,7 @@ describe("Application review", () => {
     ).toBe(2);
   });
 
-  it("lets only the manager decide, and turns an approval into a loan", async () => {
+  it("turns an approval into a loan", async () => {
     mocks.rows = [{ ...base, status: "approved", decision_note: "Verified in group." }];
     const onRecordLoan = renderReview();
     fireEvent.click(await screen.findByRole("button", { name: "Approved" }));
@@ -98,8 +98,17 @@ describe("Application review", () => {
     expect(onRecordLoan).toHaveBeenCalledWith(expect.objectContaining({ id: base.id }));
   });
 
-  it("gives the partner read-only access", async () => {
+  it("lets the partner approve and decline", async () => {
     mocks.role = "partner";
+    mocks.rows = [base];
+    renderReview();
+    expect(await screen.findByRole("button", { name: /^approve$/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^decline$/i })).toBeTruthy();
+    expect(screen.queryByText(/read-only access/i)).toBeNull();
+  });
+
+  it("gives a member without a role read-only access", async () => {
+    mocks.role = null;
     mocks.rows = [base];
     renderReview();
     expect(await screen.findByText(/read-only access/i)).toBeTruthy();

@@ -89,8 +89,7 @@ export const reviewRequest = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { openWorkspace } = await import("./workspace.server");
     const { db, role } = await openWorkspace(context.userId);
-    if (!canReviewRequests(role))
-      throw new Error("Only the Loan Manager may decide applications.");
+    if (!canReviewRequests(role)) throw new Error("You are not authorised to decide applications.");
     const result = await db
       .from("loan_requests")
       .update({
