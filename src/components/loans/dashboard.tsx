@@ -32,6 +32,7 @@ import {
   ShieldCheck,
   Menu,
   Check,
+  GraduationCap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,8 +61,10 @@ import {
 import { createLoan, recordRepayment, deleteLoan } from "@/lib/loans.functions";
 import { memberForRole, workspaceMembers } from "@/lib/members";
 import { STANDARD_LOAN } from "@/lib/lending-policy";
-import { ApplicationReview } from "./application-review";
-export type View = "overview" | "loans" | "borrowers" | "repayments" | "reports" | "settings" | "applications";
+import { ApplicationReview, type ReviewRequest } from "./application-review";
+import { loanPurposeFor } from "@/lib/request-model";
+export type View =
+  "overview" | "loans" | "borrowers" | "repayments" | "reports" | "settings" | "applications";
 const nav = [
   { to: "/workspace", label: "Overview", icon: LayoutDashboard, view: "overview" },
   { to: "/applications", label: "Applications", icon: ShieldCheck, view: "applications" },
@@ -161,6 +164,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
   const [modal, setModal] = useState<"loan" | "payment" | null>(null);
   const [selected, setSelected] = useState<Loan | null>(null);
   const [customTerms, setCustomTerms] = useState(false);
+  const [loanDraft, setLoanDraft] = useState<ReviewRequest | null>(null);
   const [interestRate, setInterestRate] = useState(String(STANDARD_LOAN.interestRate));
   const [duration, setDuration] = useState("30");
   const [durationUnit, setDurationUnit] = useState("days");
@@ -171,7 +175,8 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
   const removeLoan = useServerFn(deleteLoan);
   const today = format(new Date(), "yyyy-MM-dd");
   const member = memberForRole(portfolio.role);
-  const otherMember = portfolio.role === "partner" ? workspaceMembers.owner : workspaceMembers.partner;
+  const otherMember =
+    portfolio.role === "partner" ? workspaceMembers.owner : workspaceMembers.partner;
   const money = (n: number) =>
     new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -255,6 +260,22 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
     URL.revokeObjectURL(url);
     toast.success("Portfolio exported");
   }
+  function closeLoanDialog() {
+    setModal(null);
+    setLoanDraft(null);
+    setCustomTerms(false);
+    setInterestRate(String(STANDARD_LOAN.interestRate));
+    setDuration("30");
+    setDurationUnit("days");
+  }
+  function startLoanFromRequest(request: ReviewRequest) {
+    setLoanDraft(request);
+    setCustomTerms(request.custom_terms);
+    setInterestRate(String(STANDARD_LOAN.interestRate));
+    setDuration(String(request.duration_days));
+    setDurationUnit("days");
+    setModal("loan");
+  }
   async function submitLoan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const f = new FormData(event.currentTarget);
@@ -267,7 +288,8 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
         ? addMonths(startDay, length)
         : new Date(startDay.getTime() + length * (unit === "weeks" ? 7 : 1) * 864e5);
     // The database still needs a month count; the due date holds the real duration.
-    const months = unit === "months" ? length : Math.ceil((due.getTime() - startDay.getTime()) / 864e5 / 30);
+    const months =
+      unit === "months" ? length : Math.ceil((due.getTime() - startDay.getTime()) / 864e5 / 30);
     const data = {
       borrower: String(f.get("borrower")),
       email: String(f.get("email")),
@@ -280,8 +302,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
       overdue_rate: Number(f.get("overdue_rate")),
       overdue_frequency: String(f.get("overdue_frequency")) as "daily" | "weekly" | "monthly",
       overdue_basis: String(f.get("overdue_basis")) as
-        | "outstanding_agreed_balance"
-        | "original_principal",
+        "outstanding_agreed_balance" | "original_principal",
       student_residency_confirmed: f.get("student_residency_confirmed") === "on",
       bank_statement_reviewed: f.get("bank_statement_reviewed") === "on",
       background_check_notes: String(f.get("background_check_notes")),
@@ -293,11 +314,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
     try {
       await saveLoan({ data });
       portfolio.refresh();
-      setModal(null);
-      setCustomTerms(false);
-      setInterestRate(String(STANDARD_LOAN.interestRate));
-      setDuration("30");
-      setDurationUnit("days");
+      closeLoanDialog();
       toast.success("Loan saved");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Unable to save loan");
@@ -485,7 +502,12 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <Button asChild variant="ghost" className="nav-item"><Link to="/students"><GraduationCapIcon />Student portal</Link></Button>
+          <Button asChild variant="ghost" className="nav-item">
+            <Link to="/students">
+              <GraduationCap />
+              Student portal
+            </Link>
+          </Button>
           <div className="secure-note">
             <span>
               <ShieldCheck size={14} />
@@ -547,7 +569,9 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               title="Manage repayments"
               aria-label="Manage repayments"
             >
-              <Link to="/repayments"><HandCoins /></Link>
+              <Link to="/repayments">
+                <HandCoins />
+              </Link>
             </Button>
             <span className="account-avatar small-avatar">{initials(member.name)}</span>
           </div>
@@ -1004,7 +1028,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               </div>
             </section>
           )}
-          {view === "applications" && <ApplicationReview />}
+          {view === "applications" && <ApplicationReview onRecordLoan={startLoanFromRequest} />}
           {view === "settings" && (
             <>
               <section className="settings-section">
@@ -1059,8 +1083,8 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   <div>
                     <strong>Due diligence and disbursement</strong>
                     <p>
-                      Background checks are at the loan manager's discretion. Loans may be issued
-                      in cash or by wire transfer.
+                      Background checks are at the loan manager's discretion. Loans may be issued in
+                      cash or by wire transfer.
                     </p>
                   </div>
                 </div>
@@ -1098,7 +1122,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
       <Dialog
         open={modal === "loan"}
         onOpenChange={(open) => {
-          if (!open) setModal(null);
+          if (!open) closeLoanDialog();
         }}
       >
         <DialogContent className="loan-dialog">
@@ -1108,22 +1132,48 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               Record the borrower's eligibility, agreed terms and overdue charges.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={submitLoan} className="loan-form">
+          {loanDraft && (
+            <div className="verify-box">
+              Prefilled from application <b>{loanDraft.id.slice(0, 8).toUpperCase()}</b>. Check
+              every detail before saving.
+              {loanDraft.disbursement_method === "wire_transfer" && (
+                <>
+                  <br />
+                  Send to: {loanDraft.bank_name} · {loanDraft.account_holder} ·{" "}
+                  <code>{loanDraft.account_number}</code>
+                </>
+              )}
+            </div>
+          )}
+          <form key={loanDraft?.id ?? "new"} onSubmit={submitLoan} className="loan-form">
             <div className="form-pair">
               <label>
                 Borrower name
-                <Input name="borrower" required maxLength={120} placeholder="Full name" />
+                <Input
+                  name="borrower"
+                  required
+                  maxLength={120}
+                  placeholder="Full name"
+                  defaultValue={loanDraft?.full_name ?? ""}
+                />
               </label>
               <label>
                 Email address <span className="optional">Optional</span>
-                <Input name="email" type="email" placeholder="name@example.com" />
+                <Input
+                  name="email"
+                  type="email"
+                  placeholder="name@example.com"
+                  defaultValue={loanDraft?.email ?? ""}
+                />
               </label>
             </div>
             <fieldset className="form-section">
               <legend>Borrower eligibility</legend>
               <label className="check-label">
                 <input type="checkbox" name="student_residency_confirmed" required />
-                <span>I confirm the borrower is a student residing in the Main Campus Dormitory.</span>
+                <span>
+                  I confirm the borrower is a student residing in the Main Campus Dormitory.
+                </span>
               </label>
               <label className="check-label">
                 <input type="checkbox" name="bank_statement_reviewed" required />
@@ -1135,6 +1185,11 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   name="background_check_notes"
                   maxLength={2000}
                   rows={3}
+                  defaultValue={
+                    loanDraft
+                      ? `Application ${loanDraft.id.slice(0, 8).toUpperCase()}. Dorm group membership, student number and bank statement checked on ${today}.`
+                      : ""
+                  }
                   placeholder="Checks performed, references and manager assessment…"
                 />
               </label>
@@ -1150,11 +1205,15 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   step="0.01"
                   required
                   placeholder="10,000"
+                  defaultValue={loanDraft?.amount ?? ""}
                 />
               </label>
               <label>
                 Disbursement method
-                <select name="disbursement_method" defaultValue="cash">
+                <select
+                  name="disbursement_method"
+                  defaultValue={loanDraft?.disbursement_method ?? "cash"}
+                >
                   <option value="cash">Cash</option>
                   <option value="wire_transfer">Wire transfer</option>
                 </select>
@@ -1226,7 +1285,10 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 </label>
                 <label>
                   Purpose
-                  <select name="purpose" defaultValue="Education">
+                  <select
+                    name="purpose"
+                    defaultValue={loanDraft ? loanPurposeFor(loanDraft.purpose) : "Education"}
+                  >
                     <option>Personal</option>
                     <option>Business</option>
                     <option>Education</option>
@@ -1243,13 +1305,14 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                     maxLength={1000}
                     rows={2}
                     required
+                    defaultValue={loanDraft?.custom_terms_reason ?? ""}
                     placeholder="Record the client's request and the agreed variation…"
                   />
                 </label>
               )}
               <p className="form-note">
-                Standard loans carry 30% simple interest for no more than 30 days. Installments
-                are allowed; the remaining agreed balance is due on the due date.
+                Standard loans carry 30% simple interest for no more than 30 days. Installments are
+                allowed; the remaining agreed balance is due on the due date.
               </p>
             </fieldset>
             <fieldset className="form-section">
@@ -1286,8 +1349,8 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 </select>
               </label>
               <p className="form-note">
-                Interest is added after each completed overdue period. Payments made during a
-                period reduce later charges on the outstanding-agreed-balance basis.
+                Interest is added after each completed overdue period. Payments made during a period
+                reduce later charges on the outstanding-agreed-balance basis.
               </p>
             </fieldset>
             <Button type="submit" disabled={busy}>

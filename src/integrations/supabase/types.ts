@@ -16,7 +16,10 @@ export type Database = {
     Tables: {
       loan_requests: {
         Row: {
+          account_holder: string
+          account_number: string
           amount: number
+          bank_name: string
           bhos_student_confirmed: boolean
           created_at: string
           custom_terms: boolean
@@ -37,11 +40,15 @@ export type Database = {
           statement_path: string
           status: string
           student_id: string
+          terms_accepted: boolean
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          account_holder?: string
+          account_number?: string
           amount: number
+          bank_name?: string
           bhos_student_confirmed: boolean
           created_at?: string
           custom_terms?: boolean
@@ -62,10 +69,14 @@ export type Database = {
           statement_path: string
           status?: string
           student_id: string
+          terms_accepted?: boolean
           user_id: string
         }
         Update: {
+          account_holder?: string
+          account_number?: string
           amount?: number
+          bank_name?: string
           bhos_student_confirmed?: boolean
           created_at?: string
           custom_terms?: boolean
@@ -86,6 +97,7 @@ export type Database = {
           statement_path?: string
           status?: string
           student_id?: string
+          terms_accepted?: boolean
           user_id?: string
         }
         Relationships: []

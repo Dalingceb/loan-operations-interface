@@ -11,6 +11,12 @@
 - [x] Accrue overdue interest and enforce repayment limits against the current balance.
 - [x] Add per-loan overdue rate, frequency and calculation-basis controls.
 - [x] Verify calculations, loan/repayment flows and desktop/mobile presentation.
-- [ ] Correct Brilliance's manager assignment and Dalingcebo's partner assignment.
-- [ ] Add a BHOS student request form with private supporting documents and request tracking.
-- [ ] Add manager application review and verify student and management flows.
+- [x] Correct Brilliance's manager assignment and Dalingcebo's partner assignment.
+- [x] Add a BHOS student request form with private supporting documents and request tracking.
+- [x] Add manager application review and verify student and management flows.
+- [x] Redesign the student portal as a BHOS dorm-community experience with residents-only framing.
+- [x] Verify students through the dorm group (phone number) with the student number as a second manual check.
+- [x] Replace free-text purpose and repayment plan with non-disclosing dropdowns.
+- [x] Collect bank name, account holder and IBAN/account number for wire transfers, with Azerbaijani IBAN checksum validation.
+- [x] Require terms acceptance and allow one open request per student.
+- [x] Show the manager the dorm-group check, bank details and duplicate/mismatch flags, and prefill a new loan from an approved request.
