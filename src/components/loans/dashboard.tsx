@@ -96,6 +96,37 @@ function dateLabel(d: string) {
     year: "numeric",
   });
 }
+
+function Foundation({ compact = false }: { compact?: boolean }) {
+  const verses = [
+    {
+      ref: "Deuteronomy 28:12",
+      text: "The LORD shall open unto thee his good treasure, the heaven to give the rain unto thy land in his season, and to bless all the work of thine hand: and thou shalt lend unto many nations, and thou shalt not borrow.",
+    },
+    {
+      ref: "Proverbs 13:22",
+      text: "A good man leaveth an inheritance to his children's children: and the wealth of the sinner is laid up for the just.",
+    },
+  ];
+  return (
+    <section
+      aria-label="Our foundation and mission"
+      className={"rounded-lg border bg-card text-card-foreground " + (compact ? "p-4" : "my-6 p-5")}
+    >
+      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        Our foundation
+      </p>
+      <div className={"mt-3 grid gap-4 " + (compact ? "" : "md:grid-cols-2")}>
+        {verses.map((v) => (
+          <blockquote key={v.ref} className="border-l-2 border-primary pl-4">
+            <p className="text-sm italic leading-relaxed">{v.text}</p>
+            <footer className="mt-1 text-xs text-muted-foreground">{v.ref} (KJV)</footer>
+          </blockquote>
+        ))}
+      </div>
+    </section>
+  );
+}
 function SignInScreen() {
   const [busy, setBusy] = useState(false);
   async function signIn(provider: "google") {
@@ -142,6 +173,7 @@ function SignInScreen() {
         </svg>
         Continue with Google
       </Button>
+      <Foundation compact />
     </main>
   );
 }
@@ -1068,6 +1100,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               </section>
             </>
           )}
+          <Foundation />
           <footer className="page-footer">
             <span>DaliNvest</span>
             <span>
