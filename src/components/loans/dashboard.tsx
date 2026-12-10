@@ -511,9 +511,10 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             </Link>
           </Button>
           <div className="account">
-            <span className="account-avatar">{initials(member.title)}</span>
+            <span className="account-avatar">{initials(member.name)}</span>
             <div>
-              <strong>{member.title}</strong>
+              <strong>{member.name}</strong>
+              <small>{member.title}</small>
             </div>
             <Button
               variant="ghost"
@@ -558,7 +559,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 <HandCoins />
               </Link>
             </Button>
-            <span className="account-avatar small-avatar">{initials(member.title)}</span>
+            <span className="account-avatar small-avatar">{initials(member.name)}</span>
           </div>
         </header>
         <main>
@@ -1016,8 +1017,10 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 </div>
                 <div className="settings-row">
                   <div>
-                    <strong>{member.title}</strong>
-                    <p>{portfolio.email}</p>
+                    <strong>{member.name}</strong>
+                    <p>
+                      {member.title} · {portfolio.email}
+                    </p>
                   </div>
                   <Button variant="outline" onClick={() => void supabase.auth.signOut()}>
                     Sign out
@@ -1025,9 +1028,9 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 </div>
                 <div className="settings-row">
                   <div>
-                    <strong>{otherMember.title}</strong>
+                    <strong>{otherMember.name}</strong>
                   </div>
-                  <span className="settings-value">Member</span>
+                  <span className="settings-value">{otherMember.title}</span>
                 </div>
               </section>
               <section className="settings-section">

@@ -77,8 +77,8 @@ describe("BHOS loan requests", () => {
     expect(dueDateFrom("2026-12-11", 30)).toBe("2027-01-10");
   });
   it("lets both the owner and the partner review requests", () => {
-    expect(workspaceMembers.owner).toEqual({ title: "Loan Manager" });
-    expect(workspaceMembers.partner).toEqual({ title: "Partner" });
+    expect(workspaceMembers.owner).toEqual({ name: "Brilliance Dlamini", title: "Loan Manager" });
+    expect(workspaceMembers.partner).toEqual({ name: "Dalingcebo Dlamini", title: "Partner" });
     expect(canReviewRequests("owner")).toBe(true);
     expect(canReviewRequests("partner")).toBe(true);
     expect(canReviewRequests(null)).toBe(false);

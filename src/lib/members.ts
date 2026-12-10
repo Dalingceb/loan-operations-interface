@@ -1,6 +1,6 @@
 export const workspaceMembers = {
-  owner: { title: "Loan Manager" },
-  partner: { title: "Partner" },
+  owner: { name: "Brilliance Dlamini", title: "Loan Manager" },
+  partner: { name: "Dalingcebo Dlamini", title: "Partner" },
 } as const;
 
 export function memberForRole(role: "owner" | "partner" | null | undefined) {
