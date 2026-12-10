@@ -60,9 +60,11 @@ import {
 import { createLoan, recordRepayment, deleteLoan } from "@/lib/loans.functions";
 import { memberForRole, workspaceMembers } from "@/lib/members";
 import { STANDARD_LOAN } from "@/lib/lending-policy";
-export type View = "overview" | "loans" | "borrowers" | "repayments" | "reports" | "settings";
+import { ApplicationReview } from "./application-review";
+export type View = "overview" | "loans" | "borrowers" | "repayments" | "reports" | "settings" | "applications";
 const nav = [
-  { to: "/", label: "Overview", icon: LayoutDashboard, view: "overview" },
+  { to: "/workspace", label: "Overview", icon: LayoutDashboard, view: "overview" },
+  { to: "/applications", label: "Applications", icon: ShieldCheck, view: "applications" },
   { to: "/loans", label: "Loans", icon: HandCoins, view: "loans" },
   { to: "/borrowers", label: "Borrowers", icon: Users, view: "borrowers" },
   { to: "/repayments", label: "Repayments", icon: ArrowLeftRight, view: "repayments" },
@@ -75,6 +77,7 @@ const titles = {
   repayments: "Repayments",
   reports: "Financial reports",
   settings: "Workspace settings",
+  applications: "Student applications",
 };
 const subtitles = {
   overview: "A clear picture of your lending business, all in one place.",
@@ -83,6 +86,7 @@ const subtitles = {
   repayments: "Keep every payment accounted for.",
   reports: "Understand where your money goes and how it performs.",
   settings: "Your workspace and account preferences.",
+  applications: "BHOS dormitory requests, reviewed by Brilliance Dlamini.",
 };
 function initials(name: string) {
   return name
@@ -449,7 +453,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
         />
       )}
       <aside className={"sidebar " + (mobile ? "sidebar-open" : "")}>
-        <Link to="/" className="brand" onClick={() => setMobile(false)}>
+        <Link to="/workspace" className="brand" onClick={() => setMobile(false)}>
           <span className="brand-mark">
             <img src="/favicon.svg" alt="" />
           </span>
@@ -460,7 +464,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
         <div className="workspace">
           <span className="workspace-monogram">W</span>
           <div>
-            My workspace<small>Loan management</small>
+            BHOS workspace<small>Main Campus Dormitory</small>
           </div>
         </div>
         <div className="nav-label">WORKSPACE</div>
@@ -481,6 +485,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
+          <Button asChild variant="ghost" className="nav-item"><Link to="/students"><GraduationCapIcon />Student portal</Link></Button>
           <div className="secure-note">
             <span>
               <ShieldCheck size={14} />
@@ -999,6 +1004,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               </div>
             </section>
           )}
+          {view === "applications" && <ApplicationReview />}
           {view === "settings" && (
             <>
               <section className="settings-section">
@@ -1035,7 +1041,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   <div>
                     <strong>Borrower eligibility</strong>
                     <p>
-                      Students residing in the Main Campus Dormitory only, with a valid bank
+                      BHOS students residing in the Main Campus Dormitory only, with a valid bank
                       statement reviewed before disbursement.
                     </p>
                   </div>
@@ -1070,7 +1076,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                   <div>
                     <strong>Manager authority</strong>
                     <p>
-                      Dalingcebo Dlamini may approve or reject applications autonomously, without
+                      Brilliance Dlamini may approve or reject applications autonomously, without
                       communicating every decision to the partner.
                     </p>
                   </div>

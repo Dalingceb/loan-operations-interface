@@ -11,3 +11,6 @@
 - [x] Accrue overdue interest and enforce repayment limits against the current balance.
 - [x] Add per-loan overdue rate, frequency and calculation-basis controls.
 - [x] Verify calculations, loan/repayment flows and desktop/mobile presentation.
+- [ ] Correct Brilliance's manager assignment and Dalingcebo's partner assignment.
+- [ ] Add a BHOS student request form with private supporting documents and request tracking.
+- [ ] Add manager application review and verify student and management flows.

@@ -38,3 +38,6 @@ use the editor.
 - Require sign-in before showing the workspace and never seed demo records, so every figure comes from the user's own ledger.
 - Share the portfolio provider across content routes; keep page-specific metadata on each leaf route.
 - Use the same public SVG brand asset for the displayed logo and favicon so the two stay consistent.
+- Keep the ledger storage id stable when member responsibilities change, so existing loans remain in the shared workspace.
+- Student loan requests are separate from disbursed loans; students read only their own requests and documents, while authenticated workspace review uses a checked server role and only the manager may decide requests.
+- Public student pages offer inline Google sign-in; never query private requests from a public route loader or automatically create a loan when a request is approved.

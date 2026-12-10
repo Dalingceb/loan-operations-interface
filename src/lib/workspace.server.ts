@@ -1,12 +1,12 @@
 // Server-only: who may open the shared ledger. Import dynamically inside server handlers.
 
-// Every loan and repayment is stored under the owner's user id, whoever enters it.
+// The ledger's storage id is stable even when management responsibilities change.
 export const WORKSPACE_ID = "c476bda6-32b0-460a-a8de-07cbdd2aaeea";
 
 export type Role = "owner" | "partner";
 const members: Record<string, Role> = {
-  "nullspectre97@gmail.com": "owner",
-  "brilliancedlamini123456@gmail.com": "partner",
+  "nullspectre97@gmail.com": "partner",
+  "brilliancedlamini123456@gmail.com": "owner",
 };
 
 type Identity = { provider: string; identity_data?: Record<string, unknown> };

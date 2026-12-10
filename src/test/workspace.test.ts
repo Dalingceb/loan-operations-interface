@@ -5,8 +5,8 @@ const google = (email: string) => ({ provider: "google", identity_data: { email 
 
 describe("Workspace access", () => {
   it("recognises the owner and the partner", () => {
-    expect(roleFor([google("nullspectre97@gmail.com")])).toBe("owner");
-    expect(roleFor([google("brilliancedlamini123456@gmail.com")])).toBe("partner");
+    expect(roleFor([google("nullspectre97@gmail.com")])).toBe("partner");
+    expect(roleFor([google("brilliancedlamini123456@gmail.com")])).toBe("owner");
   });
   it("turns away everyone else", () => {
     expect(roleFor([google("someone@gmail.com")])).toBeNull();

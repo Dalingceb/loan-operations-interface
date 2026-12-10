@@ -14,6 +14,82 @@ export type Database = {
   }
   public: {
     Tables: {
+      loan_requests: {
+        Row: {
+          amount: number
+          bhos_student_confirmed: boolean
+          created_at: string
+          custom_terms: boolean
+          custom_terms_reason: string
+          decision_note: string
+          disbursement_method: string
+          dorm_residency_confirmed: boolean
+          duration_days: number
+          email: string
+          full_name: string
+          id: string
+          phone: string
+          purpose: string
+          repayment_plan: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          room: string
+          statement_path: string
+          status: string
+          student_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          bhos_student_confirmed: boolean
+          created_at?: string
+          custom_terms?: boolean
+          custom_terms_reason?: string
+          decision_note?: string
+          disbursement_method: string
+          dorm_residency_confirmed: boolean
+          duration_days: number
+          email: string
+          full_name: string
+          id?: string
+          phone: string
+          purpose: string
+          repayment_plan: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          room: string
+          statement_path: string
+          status?: string
+          student_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          bhos_student_confirmed?: boolean
+          created_at?: string
+          custom_terms?: boolean
+          custom_terms_reason?: string
+          decision_note?: string
+          disbursement_method?: string
+          dorm_residency_confirmed?: boolean
+          duration_days?: number
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string
+          purpose?: string
+          repayment_plan?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          room?: string
+          statement_path?: string
+          status?: string
+          student_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       loans: {
         Row: {
           annual_rate: number

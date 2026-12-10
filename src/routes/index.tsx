@@ -1,17 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Dashboard } from "@/components/loans/dashboard";
+import { StudentPortal } from "@/components/loans/student-portal";
+import { usePortfolio } from "@/components/loans/portfolio";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Portfolio Overview | DaliNvest Financial Services" },
+      { title: "BHOS Student Loans | DaliNvest Financial Services" },
       {
         name: "description",
-        content: "Your lending portfolio, cash flow and loan performance in one place.",
+        content: "Request a student loan with DaliNvest, exclusively for BHOS Main Campus Dormitory residents.",
       },
-      { property: "og:title", content: "Portfolio Overview | DaliNvest Financial Services" },
+      { property: "og:title", content: "BHOS Student Loans | DaliNvest Financial Services" },
       {
         property: "og:description",
-        content: "Your lending portfolio, cash flow and loan performance in one place.",
+        content: "Request a student loan with DaliNvest, exclusively for BHOS Main Campus Dormitory residents.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -20,5 +22,6 @@ export const Route = createFileRoute("/")({
   component: Page,
 });
 function Page() {
-  return <Dashboard view="overview" />;
+  const { role } = usePortfolio();
+  return role ? <Dashboard view="overview" /> : <StudentPortal />;
 }
