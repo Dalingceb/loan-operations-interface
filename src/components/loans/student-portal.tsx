@@ -479,7 +479,7 @@ export function StudentPortal() {
                     <h2>
                       <span>4</span>Documents and agreement
                     </h2>
-                    <Field label="Recent bank statement" error={fieldErrors["statement"]}>
+                    <Field label="Bank statement for the last 3 months" error={fieldErrors["statement"]}>
                       <input
                         className="student-file"
                         name="statement"
