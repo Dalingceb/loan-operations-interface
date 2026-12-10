@@ -45,7 +45,13 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider
       value={{
-        loans: session ? (query.data?.loans ?? []) : [],
+        loans: session
+          ? (query.data?.loans ?? []).map((loan) => ({
+              ...loan,
+              overdue_frequency: loan.overdue_frequency as Loan["overdue_frequency"],
+              overdue_basis: loan.overdue_basis as Loan["overdue_basis"],
+            }))
+          : [],
         payments: session ? (query.data?.payments ?? []) : [],
         userId: session?.id ?? null,
         email: session?.email ?? "",

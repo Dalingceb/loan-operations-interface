@@ -37,6 +37,9 @@ export const createLoan = createServerFn({ method: "POST" })
         start_date: z.iso.date(),
         due_date: z.iso.date(),
         purpose: z.string().max(100),
+        overdue_rate: z.number().min(0).max(100),
+        overdue_frequency: z.enum(["daily", "weekly", "monthly"]),
+        overdue_basis: z.enum(["outstanding_agreed_balance", "original_principal"]),
         student_residency_confirmed: z.boolean(),
         bank_statement_reviewed: z.boolean(),
         background_check_notes: z.string().max(2000),
@@ -91,7 +94,7 @@ export const deleteLoan = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { openWorkspace, WORKSPACE_ID } = await import("./workspace.server");
     const { db, role } = await openWorkspace(context.userId);
-    if (role !== "owner") throw new Error("Only the overseer can delete loans.");
+    if (role !== "owner") throw new Error("Only the loan manager can delete loans.");
     // Repayments are removed with the loan by the database cascade.
     const result = await db.from("loans").delete().eq("id", data.id).eq("user_id", WORKSPACE_ID);
     if (result.error) throw new Error("Could not delete the loan. Please try again.");

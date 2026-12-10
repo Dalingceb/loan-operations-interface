@@ -47,8 +47,10 @@ import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortfolio } from "./portfolio";
 import {
+  agreedTotal,
   balance,
   totalDue,
+  overdueInterest,
   paidFor,
   loanStatus,
   validPayment,
@@ -56,6 +58,8 @@ import {
   type Loan,
 } from "@/lib/loan-model";
 import { createLoan, recordRepayment, deleteLoan } from "@/lib/loans.functions";
+import { memberForRole, workspaceMembers } from "@/lib/members";
+import { STANDARD_LOAN } from "@/lib/lending-policy";
 export type View = "overview" | "loans" | "borrowers" | "repayments" | "reports" | "settings";
 const nav = [
   { to: "/", label: "Overview", icon: LayoutDashboard, view: "overview" },
@@ -152,12 +156,18 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
   const [mobile, setMobile] = useState(false);
   const [modal, setModal] = useState<"loan" | "payment" | null>(null);
   const [selected, setSelected] = useState<Loan | null>(null);
+  const [customTerms, setCustomTerms] = useState(false);
+  const [interestRate, setInterestRate] = useState(String(STANDARD_LOAN.interestRate));
+  const [duration, setDuration] = useState("30");
+  const [durationUnit, setDurationUnit] = useState("days");
   const [busy, setBusy] = useState(false);
   const currency = "AZN";
   const saveLoan = useServerFn(createLoan);
   const savePayment = useServerFn(recordRepayment);
   const removeLoan = useServerFn(deleteLoan);
   const today = format(new Date(), "yyyy-MM-dd");
+  const member = memberForRole(portfolio.role);
+  const otherMember = portfolio.role === "partner" ? workspaceMembers.owner : workspaceMembers.partner;
   const money = (n: number) =>
     new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -168,7 +178,9 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
   const principal = loans.reduce((s, l) => s + l.principal, 0);
   const outstanding = loans.reduce((s, l) => s + balance(l, payments, today), 0);
   const collected = payments.reduce((s, p) => s + p.amount, 0);
-  const expected = loans.reduce((s, l) => s + totalDue(l), 0);
+  const agreed = loans.reduce((s, l) => s + agreedTotal(l), 0);
+  const expected = loans.reduce((s, l) => s + totalDue(l, payments, today), 0);
+  const overdueCharges = loans.reduce((s, l) => s + overdueInterest(l, payments, today), 0);
   const overdue = loans.filter((l) => loanStatus(l, payments, today) === "Overdue");
   const overdueAmount = overdue.reduce((s, l) => s + balance(l, payments, today), 0);
   const active = loans.filter((l) => loanStatus(l, payments, today) !== "Paid off");
@@ -180,7 +192,9 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
   const chartData = Array.from({ length: 12 }, (_, i) => {
     const month = `${today.slice(0, 4)}-${String(i + 1).padStart(2, "0")}`;
     return {
-      month: new Date(2026, i, 1).toLocaleDateString("en-US", { month: "short" }),
+      month: new Date(Number(today.slice(0, 4)), i, 1).toLocaleDateString("en-US", {
+        month: "short",
+      }),
       disbursed: loans
         .filter((l) => l.start_date.startsWith(month))
         .reduce((s, l) => s + l.principal, 0),
@@ -200,6 +214,10 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
         "Borrower",
         "Principal",
         "Agreed interest %",
+        "Overdue rate %",
+        "Overdue frequency",
+        "Overdue basis",
+        "Overdue interest",
         "Total due",
         "Paid",
         "Outstanding",
@@ -211,7 +229,11 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
         l.borrower,
         l.principal,
         l.annual_rate,
-        totalDue(l),
+        l.overdue_rate,
+        l.overdue_frequency,
+        l.overdue_basis,
+        overdueInterest(l, payments, today),
+        totalDue(l, payments, today),
         paidFor(l.id, payments),
         balance(l, payments, today),
         loanStatus(l, payments, today),
@@ -233,8 +255,8 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
     event.preventDefault();
     const f = new FormData(event.currentTarget);
     const start = String(f.get("start_date"));
-    const length = Number(f.get("duration"));
-    const unit = String(f.get("unit"));
+    const length = Number(duration);
+    const unit = durationUnit;
     const startDay = new Date(start + "T12:00:00");
     const due =
       unit === "months"
@@ -246,17 +268,32 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
       borrower: String(f.get("borrower")),
       email: String(f.get("email")),
       principal: roundMoney(Number(f.get("principal"))),
-      annual_rate: Number(f.get("annual_rate")),
+      annual_rate: Number(interestRate),
       term_months: months,
       start_date: start,
       due_date: format(due, "yyyy-MM-dd"),
       purpose: String(f.get("purpose")),
+      overdue_rate: Number(f.get("overdue_rate")),
+      overdue_frequency: String(f.get("overdue_frequency")) as "daily" | "weekly" | "monthly",
+      overdue_basis: String(f.get("overdue_basis")) as
+        | "outstanding_agreed_balance"
+        | "original_principal",
+      student_residency_confirmed: f.get("student_residency_confirmed") === "on",
+      bank_statement_reviewed: f.get("bank_statement_reviewed") === "on",
+      background_check_notes: String(f.get("background_check_notes")),
+      disbursement_method: String(f.get("disbursement_method")) as "cash" | "wire_transfer",
+      custom_terms: customTerms,
+      custom_terms_reason: String(f.get("custom_terms_reason")),
     };
     setBusy(true);
     try {
       await saveLoan({ data });
       portfolio.refresh();
       setModal(null);
+      setCustomTerms(false);
+      setInterestRate(String(STANDARD_LOAN.interestRate));
+      setDuration("30");
+      setDurationUnit("days");
       toast.success("Loan saved");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Unable to save loan");
@@ -269,14 +306,15 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
     const f = new FormData(event.currentTarget);
     const loan = loans.find((l) => l.id === String(f.get("loan_id")));
     const amount = roundMoney(Number(f.get("amount")));
-    if (!loan || !validPayment(loan, payments, amount)) {
+    const paymentDate = String(f.get("payment_date"));
+    if (!loan || !validPayment(loan, payments, amount, paymentDate, today)) {
       toast.error("Enter an amount within the outstanding balance");
       return;
     }
     const data = {
       loan_id: loan.id,
       amount,
-      payment_date: String(f.get("payment_date")),
+      payment_date: paymentDate,
       note: String(f.get("note")),
     };
     setBusy(true);
@@ -460,10 +498,10 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             </Link>
           </Button>
           <div className="account">
-            <span className="account-avatar">{initials(portfolio.email)}</span>
+            <span className="account-avatar">{initials(member.name)}</span>
             <div>
-              <strong>{portfolio.email.split("@")[0]}</strong>
-              <small>{portfolio.role === "owner" ? "Overseer" : portfolio.role && "Partner"}</small>
+              <strong>{member.name}</strong>
+              <small>{member.title}</small>
             </div>
             <Button
               variant="ghost"
@@ -506,7 +544,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             >
               <Link to="/repayments"><HandCoins /></Link>
             </Button>
-            <span className="account-avatar small-avatar">{initials(portfolio.email)}</span>
+            <span className="account-avatar small-avatar">{initials(member.name)}</span>
           </div>
         </header>
         <main>
@@ -932,7 +970,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               <div className="section-heading">
                 <div>
                   <h2>Portfolio financials</h2>
-                  <p>Agreed interest on each loan</p>
+                  <p>Agreed and overdue interest across the portfolio</p>
                 </div>
                 <Button variant="outline" onClick={exportData}>
                   <Download />
@@ -942,7 +980,8 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               <div className="financial-grid">
                 {[
                   { label: "Principal lent", value: principal },
-                  { label: "Contracted interest", value: expected - principal },
+                  { label: "Contracted interest", value: agreed - principal },
+                  { label: "Overdue interest accrued", value: overdueCharges },
                   { label: "Total receivables", value: expected },
                   { label: "Repayments received", value: collected },
                   { label: "Remaining receivables", value: outstanding },
@@ -961,32 +1000,83 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
             </section>
           )}
           {view === "settings" && (
-            <section className="settings-section">
-              <h2>Workspace</h2>
-              <div className="settings-row">
-                <div>
-                  <strong>Display currency</strong>
-                  <p>Currency used throughout your portfolio</p>
+            <>
+              <section className="settings-section">
+                <h2>Workspace</h2>
+                <div className="settings-row">
+                  <div>
+                    <strong>Display currency</strong>
+                    <p>Currency used throughout your portfolio</p>
+                  </div>
+                  <span className="settings-value">AZN · Azerbaijani manat</span>
                 </div>
-                <span className="settings-value">AZN · Azerbaijani manat</span>
-              </div>
-              <div className="settings-row">
-                <div>
-                  <strong>Account</strong>
-                  <p>{portfolio.email}</p>
+                <div className="settings-row">
+                  <div>
+                    <strong>{member.name}</strong>
+                    <p>
+                      {member.title} · {portfolio.email}
+                    </p>
+                  </div>
+                  <Button variant="outline" onClick={() => void supabase.auth.signOut()}>
+                    Sign out
+                  </Button>
                 </div>
-                <Button variant="outline" onClick={() => void supabase.auth.signOut()}>
-                  Sign out
-                </Button>
-              </div>
-              <div className="settings-row">
-                <div>
-                  <strong>Interest method</strong>
-                  <p>A fixed agreed percentage per loan, whatever its duration.</p>
+                <div className="settings-row">
+                  <div>
+                    <strong>{otherMember.name}</strong>
+                    <p>{otherMember.title} and shared-workspace member</p>
+                  </div>
+                  <span className="settings-value">{otherMember.title}</span>
                 </div>
-                <span className="settings-value">Agreed interest</span>
-              </div>
-            </section>
+              </section>
+              <section className="settings-section">
+                <h2>Lending policy</h2>
+                <div className="settings-row">
+                  <div>
+                    <strong>Borrower eligibility</strong>
+                    <p>
+                      Students residing in the Main Campus Dormitory only, with a valid bank
+                      statement reviewed before disbursement.
+                    </p>
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <strong>Standard terms</strong>
+                    <p>
+                      Up to 30 days at 30% simple interest. Installments are permitted, and custom
+                      terms require a recorded client request.
+                    </p>
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <strong>Due diligence and disbursement</strong>
+                    <p>
+                      Background checks are at the loan manager's discretion. Loans may be issued
+                      in cash or by wire transfer.
+                    </p>
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <strong>Overdue interest</strong>
+                    <p>
+                      Every loan records its own rate, charging frequency and calculation basis.
+                    </p>
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <strong>Manager authority</strong>
+                    <p>
+                      Dalingcebo Dlamini may approve or reject applications autonomously, without
+                      communicating every decision to the partner.
+                    </p>
+                  </div>
+                </div>
+              </section>
+            </>
           )}
           <footer className="page-footer">
             <span>
@@ -1005,20 +1095,44 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
           if (!open) setModal(null);
         }}
       >
-        <DialogContent>
+        <DialogContent className="loan-dialog">
           <DialogHeader>
             <DialogTitle>New loan</DialogTitle>
-            <DialogDescription>Add a loan to your portfolio.</DialogDescription>
+            <DialogDescription>
+              Record the borrower's eligibility, agreed terms and overdue charges.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={submitLoan} className="loan-form">
-            <label>
-              Borrower name
-              <Input name="borrower" required maxLength={120} placeholder="Full name" />
-            </label>
-            <label>
-              Email address
-              <Input name="email" type="email" placeholder="name@example.com" />
-            </label>
+            <div className="form-pair">
+              <label>
+                Borrower name
+                <Input name="borrower" required maxLength={120} placeholder="Full name" />
+              </label>
+              <label>
+                Email address <span className="optional">Optional</span>
+                <Input name="email" type="email" placeholder="name@example.com" />
+              </label>
+            </div>
+            <fieldset className="form-section">
+              <legend>Borrower eligibility</legend>
+              <label className="check-label">
+                <input type="checkbox" name="student_residency_confirmed" required />
+                <span>I confirm the borrower is a student residing in the Main Campus Dormitory.</span>
+              </label>
+              <label className="check-label">
+                <input type="checkbox" name="bank_statement_reviewed" required />
+                <span>I have reviewed a valid bank statement evidencing repayment ability.</span>
+              </label>
+              <label>
+                Background check and due diligence notes <span className="optional">Optional</span>
+                <textarea
+                  name="background_check_notes"
+                  maxLength={2000}
+                  rows={3}
+                  placeholder="Checks performed, references and manager assessment…"
+                />
+              </label>
+            </fieldset>
             <div className="form-pair">
               <label>
                 Loan amount ({currency})
@@ -1033,46 +1147,143 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
                 />
               </label>
               <label>
-                Agreed interest (% for the whole loan)
-                <Input
-                  name="annual_rate"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.01"
-                  required
+                Disbursement method
+                <select name="disbursement_method" defaultValue="cash">
+                  <option value="cash">Cash</option>
+                  <option value="wire_transfer">Wire transfer</option>
+                </select>
+              </label>
+            </div>
+            <fieldset className="form-section">
+              <legend>Loan terms</legend>
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  name="custom_terms"
+                  checked={customTerms}
+                  onChange={(event) => {
+                    const checked = event.target.checked;
+                    setCustomTerms(checked);
+                    if (!checked) {
+                      setInterestRate(String(STANDARD_LOAN.interestRate));
+                      setDuration("30");
+                      setDurationUnit("days");
+                    }
+                  }}
                 />
+                <span>The client requested custom loan terms.</span>
               </label>
-            </div>
-            <div className="form-pair">
-              <label>
-                Duration
-                <span className="form-pair">
-                  <Input name="duration" type="number" min="1" step="1" required />
-                  <select name="unit" aria-label="Duration unit" defaultValue="months">
-                    <option>days</option>
-                    <option>weeks</option>
-                    <option>months</option>
+              <div className="form-pair">
+                <label>
+                  Simple interest (% for the whole loan)
+                  <Input
+                    name="annual_rate"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    value={interestRate}
+                    readOnly={!customTerms}
+                    onChange={(event) => setInterestRate(event.target.value)}
+                    required
+                  />
+                </label>
+                <label>
+                  Disbursement date
+                  <Input name="start_date" type="date" defaultValue={today} required />
+                </label>
+              </div>
+              <div className="form-pair">
+                <label>
+                  Duration
+                  <span className="form-pair duration-fields">
+                    <Input
+                      name="duration"
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={duration}
+                      onChange={(event) => setDuration(event.target.value)}
+                      required
+                    />
+                    <select
+                      name="unit"
+                      aria-label="Duration unit"
+                      value={durationUnit}
+                      onChange={(event) => setDurationUnit(event.target.value)}
+                    >
+                      <option value="days">days</option>
+                      <option value="weeks">weeks</option>
+                      <option value="months">months</option>
+                    </select>
+                  </span>
+                </label>
+                <label>
+                  Purpose
+                  <select name="purpose" defaultValue="Education">
+                    <option>Personal</option>
+                    <option>Business</option>
+                    <option>Education</option>
+                    <option>Other</option>
                   </select>
-                </span>
-              </label>
+                </label>
+              </div>
+              {customTerms && (
+                <label>
+                  Reason for custom terms
+                  <textarea
+                    name="custom_terms_reason"
+                    minLength={5}
+                    maxLength={1000}
+                    rows={2}
+                    required
+                    placeholder="Record the client's request and the agreed variation…"
+                  />
+                </label>
+              )}
+              <p className="form-note">
+                Standard loans carry 30% simple interest for no more than 30 days. Installments
+                are allowed; the remaining agreed balance is due on the due date.
+              </p>
+            </fieldset>
+            <fieldset className="form-section">
+              <legend>Overdue interest</legend>
+              <div className="form-pair">
+                <label>
+                  Rate per completed period (%)
+                  <Input
+                    name="overdue_rate"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.001"
+                    defaultValue={STANDARD_LOAN.overdueDailyRate}
+                    required
+                  />
+                </label>
+                <label>
+                  Charging frequency
+                  <select name="overdue_frequency" defaultValue="daily">
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                </label>
+              </div>
               <label>
-                Disbursement date
-                <Input name="start_date" type="date" defaultValue={today} required />
+                Calculation basis
+                <select name="overdue_basis" defaultValue="outstanding_agreed_balance">
+                  <option value="outstanding_agreed_balance">Outstanding agreed balance</option>
+                  <option value="original_principal">
+                    Original principal until the agreed balance is repaid
+                  </option>
+                </select>
               </label>
-            </div>
-            <label>
-              Purpose
-              <select name="purpose">
-                <option>Personal</option>
-                <option>Business</option>
-                <option>Education</option>
-                <option>Other</option>
-              </select>
-            </label>
-            <p className="form-note">
-              Interest is charged once on the amount lent. Full balance due on the due date.
-            </p>
+              <p className="form-note">
+                Interest is added after each completed overdue period. Payments made during a
+                period reduce later charges on the outstanding-agreed-balance basis.
+              </p>
+            </fieldset>
             <Button type="submit" disabled={busy}>
               {busy ? "Saving…" : "Create loan"}
               <ArrowRight />
@@ -1104,13 +1315,40 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               <div className="detail-grid">
                 {[
                   ["Principal", money(selected.principal)],
-                  ["Total due", money(totalDue(selected))],
+                  ["Agreed balance", money(agreedTotal(selected))],
+                  ["Overdue interest", money(overdueInterest(selected, payments, today))],
+                  ["Total due today", money(totalDue(selected, payments, today))],
                   ["Repaid", money(paidFor(selected.id, payments))],
-                  ["Outstanding", money(balance(selected, payments))],
-                  ["Agreed interest", selected.annual_rate + "%"],
-                  ["Duration", Math.round((Date.parse(selected.due_date) - Date.parse(selected.start_date)) / 864e5) + " days"],
+                  ["Outstanding", money(balance(selected, payments, today))],
+                  ["Agreed interest", selected.annual_rate + "% simple"],
+                  [
+                    "Overdue terms",
+                    `${selected.overdue_rate}% per ${
+                      selected.overdue_frequency === "daily"
+                        ? "day"
+                        : selected.overdue_frequency === "weekly"
+                          ? "week"
+                          : "month"
+                    }`,
+                  ],
+                  [
+                    "Overdue basis",
+                    selected.overdue_basis === "original_principal"
+                      ? "Original principal"
+                      : "Outstanding agreed balance",
+                  ],
+                  [
+                    "Duration",
+                    Math.round(
+                      (Date.parse(selected.due_date) - Date.parse(selected.start_date)) / 864e5,
+                    ) + " days",
+                  ],
                   ["Disbursed", dateLabel(selected.start_date)],
                   ["Due date", dateLabel(selected.due_date)],
+                  [
+                    "Disbursement",
+                    selected.disbursement_method === "wire_transfer" ? "Wire transfer" : "Cash",
+                  ],
                 ].map(([k, v]) => (
                   <div key={k}>
                     <small>{k}</small>
@@ -1120,7 +1358,7 @@ export function Dashboard({ view = "overview" }: { view?: View }) {
               </div>
               <Button
                 onClick={() => setModal("payment")}
-                disabled={balance(selected, payments) === 0}
+                disabled={balance(selected, payments, today) === 0}
               >
                 <Plus />
                 Record repayment

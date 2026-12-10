@@ -20,7 +20,9 @@ const loan: Loan = {
   start_date: "2026-01-01",
   due_date: "2026-01-31",
   purpose: "Education",
-  overdue_daily_rate: 1,
+  overdue_rate: 1,
+  overdue_frequency: "daily",
+  overdue_basis: "outstanding_agreed_balance",
   student_residency_confirmed: true,
   bank_statement_reviewed: true,
   background_check_notes: "",
@@ -61,4 +63,33 @@ describe("Loan financials", () => {
     expect(validPayment(loan, [], 100, "2025-12-31", "2026-02-01")).toBe(false);
     expect(validPayment(loan, [], 100, "2026-02-02", "2026-02-01")).toBe(false);
   });
+});
+
+describe("Per-loan overdue terms", () => {
+  it("charges only completed weekly periods", () => {
+    const weekly = { ...loan, overdue_rate: 2, overdue_frequency: "weekly" as const };
+    expect(overdueInterest(weekly, [], "2026-02-06")).toBe(0);
+    expect(overdueInterest(weekly, [], "2026-02-07")).toBe(260);
+    expect(overdueInterest(weekly, [], "2026-02-14")).toBe(520);
+  });
+  it("uses calendar months anchored to the due date", () => {
+    const monthly = { ...loan, overdue_rate: 3, overdue_frequency: "monthly" as const };
+    expect(overdueInterest(monthly, [], "2026-02-27")).toBe(0);
+    expect(overdueInterest(monthly, [], "2026-02-28")).toBe(390);
+    expect(overdueInterest(monthly, [], "2026-03-31")).toBe(780);
+  });
+  it("can charge on original principal instead of the declining agreed balance", () => {
+    const fixedBase = { ...loan, overdue_basis: "original_principal" as const };
+    expect(overdueInterest(fixedBase, [payment(6500, "2026-02-01")], "2026-02-02")).toBe(200);
+  });
+  it("stops original-principal charges once the agreed balance is repaid", () => {
+    const fixedBase = {
+      ...loan,
+      overdue_frequency: "weekly" as const,
+      overdue_basis: "original_principal" as const,
+    };
+    expect(overdueInterest(fixedBase, [payment(13000, "2026-02-07")], "2026-02-21")).toBe(100);
+  });
+  it("supports zero overdue interest", () =>
+    expect(overdueInterest({ ...loan, overdue_rate: 0 }, [], "2027-01-01")).toBe(0));
 });

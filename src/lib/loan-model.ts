@@ -1,3 +1,6 @@
+export type OverdueFrequency = "daily" | "weekly" | "monthly";
+export type OverdueBasis = "outstanding_agreed_balance" | "original_principal";
+
 export type Loan = {
   id: string;
   borrower: string;
@@ -8,7 +11,9 @@ export type Loan = {
   start_date: string;
   due_date: string;
   purpose: string;
-  overdue_daily_rate: number;
+  overdue_rate: number;
+  overdue_frequency: OverdueFrequency;
+  overdue_basis: OverdueBasis;
   student_residency_confirmed: boolean;
   bank_statement_reviewed: boolean;
   background_check_notes: string;
@@ -46,19 +51,46 @@ export function overdueDays(loan: Loan, asOf: string) {
   return Math.max(0, dayNumber(asOf) - dayNumber(loan.due_date));
 }
 
-/** Simple daily interest on the agreed balance outstanding at the start of each overdue day. */
+function periodEnd(loan: Loan, periods: number) {
+  if (loan.overdue_frequency === "daily") return dateFromDay(dayNumber(loan.due_date) + periods);
+  if (loan.overdue_frequency === "weekly")
+    return dateFromDay(dayNumber(loan.due_date) + periods * 7);
+
+  const anchor = new Date(loan.due_date + "T00:00:00Z");
+  const firstOfTargetMonth = new Date(
+    Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth() + periods, 1),
+  );
+  const lastDay = new Date(
+    Date.UTC(firstOfTargetMonth.getUTCFullYear(), firstOfTargetMonth.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  firstOfTargetMonth.setUTCDate(Math.min(anchor.getUTCDate(), lastDay));
+  return firstOfTargetMonth.toISOString().slice(0, 10);
+}
+
+/**
+ * Charges simple interest after each completed overdue period. The balance at
+ * the start of a period sets its charge, so installments reduce later charges.
+ */
 export function overdueInterest(loan: Loan, payments: Repayment[], asOf: string) {
-  if (overdueDays(loan, asOf) === 0) return 0;
+  if (asOf <= loan.due_date || loan.overdue_rate === 0) return 0;
   const contracted = agreedTotal(loan);
   let charge = 0;
-  for (
-    let day = dayNumber(loan.due_date) + 1;
-    day <= dayNumber(asOf);
-    day += 1
-  ) {
-    const paidBefore = paidFor(loan.id, payments, dateFromDay(day - 1));
-    const outstanding = Math.max(0, contracted - paidBefore);
-    charge += (outstanding * loan.overdue_daily_rate) / 100;
+  let periods = 1;
+  let basisDate = loan.due_date;
+  let end = periodEnd(loan, periods);
+
+  while (end <= asOf) {
+    const paidBefore = paidFor(loan.id, payments, basisDate);
+    const chargeBase =
+      loan.overdue_basis === "original_principal"
+        ? paidBefore >= contracted
+          ? 0
+          : loan.principal
+        : Math.max(0, contracted - paidBefore);
+    charge += (chargeBase * loan.overdue_rate) / 100;
+    basisDate = end;
+    periods += 1;
+    end = periodEnd(loan, periods);
   }
   return roundMoney(charge);
 }

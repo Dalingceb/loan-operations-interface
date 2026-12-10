@@ -6,8 +6,8 @@
 - [x] Apply DaliNvest Financial Services branding and AZN currency.
 - [x] Match the favicon to the existing logo.
 - [x] Remove misleading visual controls and verify the finished interface.
-- [ ] Add professional member names and lending-policy guidance.
-- [ ] Enforce eligibility, standard/custom terms and disbursement details for new loans.
-- [ ] Accrue overdue interest and enforce repayment limits against the current balance.
-- [ ] Add per-loan overdue rate, frequency and calculation-basis controls.
-- [ ] Verify calculations, loan/repayment flows and desktop/mobile presentation.
+- [x] Add professional member names and lending-policy guidance.
+- [x] Enforce eligibility, standard/custom terms and disbursement details for new loans.
+- [x] Accrue overdue interest and enforce repayment limits against the current balance.
+- [x] Add per-loan overdue rate, frequency and calculation-basis controls.
+- [x] Verify calculations, loan/repayment flows and desktop/mobile presentation.

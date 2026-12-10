@@ -27,7 +27,10 @@ export type Database = {
           due_date: string
           email: string
           id: string
+          overdue_basis: string
           overdue_daily_rate: number
+          overdue_frequency: string
+          overdue_rate: number
           principal: number
           purpose: string
           start_date: string
@@ -48,7 +51,10 @@ export type Database = {
           due_date: string
           email?: string
           id?: string
+          overdue_basis?: string
           overdue_daily_rate?: number
+          overdue_frequency?: string
+          overdue_rate?: number
           principal: number
           purpose?: string
           start_date: string
@@ -68,7 +74,10 @@ export type Database = {
           due_date?: string
           email?: string
           id?: string
+          overdue_basis?: string
           overdue_daily_rate?: number
+          overdue_frequency?: string
+          overdue_rate?: number
           principal?: number
           purpose?: string
           start_date?: string

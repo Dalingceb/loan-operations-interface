@@ -4,5 +4,5 @@ export const workspaceMembers = {
 } as const;
 
 export function memberForRole(role: "owner" | "partner" | null | undefined) {
-  return role ? workspaceMembers[role] : workspaceMembers.partner;
+  return role ? workspaceMembers[role] : workspaceMembers.owner;
 }

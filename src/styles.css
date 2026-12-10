@@ -853,9 +853,67 @@ h1 {
   font-weight: 500;
 }
 .loan-form input,
-.loan-form select {
+.loan-form select,
+.loan-form textarea {
   width: 100%;
   font-size: 12px;
+}
+.loan-dialog {
+  max-height: min(90vh, 900px);
+  max-width: 680px;
+  overflow-y: auto;
+}
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.form-section legend {
+  padding: 0 6px;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+.loan-form .check-label {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+.loan-form .check-label input {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+  accent-color: var(--primary);
+}
+.loan-form textarea {
+  resize: vertical;
+  min-height: 70px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--background);
+  padding: 10px 12px;
+  color: var(--foreground);
+  line-height: 1.6;
+}
+.loan-form textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.loan-form input[readonly] {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.optional {
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 400;
 }
 .form-pair {
   display: grid;
@@ -881,8 +939,13 @@ h1 {
   margin-bottom: 5px;
 }
 .detail-grid strong {
+  display: block;
   font-size: 15px;
   font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.detail-grid + .form-note {
+  margin-bottom: 16px;
 }
 .borrower-search {
   margin-bottom: 22px;
@@ -1354,6 +1417,19 @@ h1 {
   }
   .settings-row select {
     max-width: 95px;
+  }
+  .form-pair,
+  .duration-fields {
+    grid-template-columns: 1fr;
+  }
+  .form-section {
+    padding: 13px;
+  }
+  .detail-grid {
+    gap: 18px 12px;
+  }
+  .detail-grid strong {
+    font-size: 13px;
   }
   .financial-grid {
     gap: 24px 16px;
